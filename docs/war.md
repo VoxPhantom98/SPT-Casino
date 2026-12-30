@@ -178,7 +178,7 @@ The full release was built on Joel's machine against the real `H:\SPT4.1.X`.
 - `dotnet test SPT-Casino.slnx`: 685 pass, 74 of them War's (38 engine, 36 money).
   Mutation check re-run after the gate went in: still 10 of 10.
 - **The development box has no launched SPT install.** `C:\HUH` holds the unpatched
-  `Assembly-CSharp.dll`, and since c792f96 `ProfileSync` names `IClientSession`, which
+  `Assembly-CSharp.dll`, and since 5438e01 `ProfileSync` names `IClientSession`, which
   only exists after the launcher's patch -- so the plugin does not build against it at
   all. 1.3.3 was built against a stand-in root in the session scratchpad: `C:\HUH`'s
   `Managed` folder with `Assembly-CSharp.dll` replaced by the output of

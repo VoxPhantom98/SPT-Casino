@@ -180,6 +180,30 @@ chips do not currently track, the way dealt cards already are); Blackjack's Doub
 Split take more money mid-hand and are unhooked; Roulette's `Lift` (taking a chip back)
 has no cue. All are listed in the manifest too.
 
+## History rewritten for privacy, 2026-12-30
+
+The previous maintainer removed personal details from this repo before handing it over.
+**These gaps are deliberate. Do not try to restore the original values.**
+
+- **Commit emails.** The previous maintainer's addresses were replaced with a GitHub
+  no-reply address on every commit and tag.
+- **Personal folder paths.** Their Windows user folder was replaced throughout the
+  history. In docs it now reads `%USERPROFILE%`. `tools/build-installer.py` runs plain
+  `dotnet` from PATH, and `tools/preview-buttons.py` writes `buttons.png` to the current
+  directory.
+- **Paths such as `H:\SPT4.1.X`, `H:\SPT2026` and `C:\HUH` were left in.** They are the
+  previous maintainer's SPT installs, not yours. Pass your own with `-p:SPTPath=` or
+  `-SPTPath`, and edit `SPT` at the top of `tools/build-installer.py`.
+
+**Every commit hash changed.** Hashes quoted in old issues, pull requests or links will
+not match. Release tags kept their names and point at the matching rewritten commits.
+
+**Clone fresh. Never merge or push a clone or fork made before this date**: it shares no
+usable history with this one and would bring the removed details back. To carry work over
+from one, cherry-pick or re-apply just those changes.
+
+Mod code and game behaviour were not touched.
+
 ## `dotnet` on this box
 
 **This section describes more than one machine, and has been wrong on each of them in
@@ -190,7 +214,8 @@ PATH is `C:\Program Files\dotnet` and carries **8.0.423 and 10.0.401**, so the .
 projects build with nothing prepended. There *is* a `%USERPROFILE%\.dotnet` here
 (10.0.400), contrary to what this section said on 2026-09-09, but it is not needed.
 
-The 2026-09-09 note said the PATH SDK was 10.0.202 and that no `%USERPROFILE%` existed.
+The 2026-09-09 note said the PATH SDK was 10.0.202 and that there was no
+user-local SDK.
 That was a different machine. Both readings were correct where they were taken, which is
 exactly why this section keeps going stale.
 
