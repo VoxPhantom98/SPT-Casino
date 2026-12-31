@@ -3,7 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
+
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -272,7 +272,7 @@ namespace Roulette.Client
             // gets the warm pair and then a cold miss that repaints both from scratch.
             // That is exactly what the first attempt at this did, and the wheel still
             // cost its full 1302ms with the warm-up sitting there unused.
-            var painted = Warmed(pockets);
+            var painted = (Bowl: BowlPixels(), Head: HeadPixels(pockets));
 
             // The head goes down first so the bowl's inner edge draws over it, which is
             // what makes the pockets look sunk into the bowl rather than pasted on.
@@ -655,126 +655,6 @@ namespace Roulette.Client
             });
         }
 
-        // ------------------------------------------------------------- warming up
-
-        private static Thread _warming;
-
-        /// <summary>Which pocket list the running warm-up is for. See Warmed.</summary>
-        private static string _warmingFor;
-        private static Color32[] _warmBowl;
-        private static Color32[] _warmHead;
-        private static string _warmFor;
-
-        /// <summary>
-        /// Starts painting the wheel before anybody asks for it.
-        ///
-        /// Called when the task-bar tab appears, which is many seconds before the
-        /// earliest possible click, so by the time the table opens there is nothing
-        /// left to do but upload two colour arrays.
-        ///
-        /// Safe to call repeatedly and from anywhere: it does nothing if the wheel is
-        /// already warm for this pocket list, or if a warm-up is already running.
-        /// </summary>
-        internal static void Warm(IReadOnlyList<PocketInfo> pockets)
-        {
-            if (pockets == null || pockets.Count == 0)
-            {
-                return;
-            }
-
-            var key = Signature(pockets);
-
-            if (_warming != null || key == _warmFor)
-            {
-                return;
-            }
-
-            // Copied rather than captured. The list belongs to the caller and this is
-            // about to be read from another thread for the best part of a second.
-            var snapshot = pockets.ToArray();
-            _warmingFor = key;
-
-            _warming = new Thread(() =>
-            {
-                try
-                {
-                    var bowl = BowlPixels();
-                    var head = HeadPixels(snapshot);
-
-                    _warmBowl = bowl;
-                    _warmHead = head;
-                    _warmFor = key;
-                }
-                catch (Exception ex)
-                {
-                    // Never fatal. A failed warm-up just means the table paints the
-                    // wheel itself when it opens, exactly as it always did.
-                    RouletteClientPlugin.Log.LogWarning("[Roulette] could not warm the wheel: " + ex.Message);
-                }
-                finally
-                {
-                    _warming = null;
-                }
-            })
-            {
-                IsBackground = true,
-                Name = "Roulette wheel",
-
-                // Below normal: this is work nobody is waiting for, and the menu it
-                // runs behind is being rendered on the thread that matters.
-                Priority = System.Threading.ThreadPriority.BelowNormal,
-            };
-
-            _warming.Start();
-        }
-
-        /// <summary>
-        /// The painted wheel, warm if the warm-up got there and painted now if not.
-        ///
-        /// A warm-up already running is waited for rather than raced: computing the
-        /// same pixels a second time on the main thread would be the slow path *and*
-        /// throw away the work in flight. Worst case this is exactly as slow as it was
-        /// before there was a warm-up.
-        /// </summary>
-        private static (Color32[] Bowl, Color32[] Head) Warmed(IReadOnlyList<PocketInfo> pockets)
-        {
-            var key = Signature(pockets);
-            var running = _warming;
-
-            // Against the signature being warmed, not against itself. The first version
-            // compared `key` with `Signature(pockets)` -- the same value twice -- which
-            // is always true and so waited for a warm-up that might have been for a
-            // different wheel entirely.
-            if (running != null && key == _warmingFor)
-            {
-                running.Join(TimeSpan.FromSeconds(10));
-            }
-
-            if (_warmFor == key && _warmBowl != null && _warmHead != null)
-            {
-                RouletteClientPlugin.Log.LogInfo("[Roulette] wheel was painted ahead of time.");
-
-                var warm = (_warmBowl, _warmHead);
-
-                // Handed over rather than kept. Two megabytes of colour that will never
-                // be read again once they are on the GPU.
-                _warmBowl = null;
-                _warmHead = null;
-
-                return warm;
-            }
-
-            RouletteClientPlugin.Log.LogInfo(
-                "[Roulette] wheel not warm (" + (_warmFor == null ? "never started" : "for " + _warmFor)
-                + ", wanted " + key + ") -- painting it now.");
-
-            return (BowlPixels(), HeadPixels(pockets));
-        }
-
-        /// <summary>What the painted wheel depends on: how many pockets, and their colours.</summary>
-        private static string Signature(IReadOnlyList<PocketInfo> pockets) =>
-            string.Join(",", pockets.Select(p => p.Colour));
-
         /// <summary>
         /// Runs a function over every pixel of a square texture, handing it the radius as
         /// a fraction, the angle clockwise from the top, and a lighting factor.
@@ -809,7 +689,7 @@ namespace Roulette.Client
         /// <summary>
         /// Every pixel of the wheel, as numbers.
         ///
-        /// **Pure arithmetic, and deliberately so: this runs on a background thread.**
+        /// Paint on the Unity thread because Color32 calls can enter IL2CPP.
         /// It measured at about 640ms a pass, twice, which was 1274 of the 1489ms the
         /// table took to open the first time -- the whole of the stall. Nothing in here
         /// may touch a Unity object. `Mathf` is safe because every function used from it
@@ -939,7 +819,7 @@ namespace Roulette.Client
 
             for (var i = 0; i < pockets.Count; i++)
             {
-                var go = new GameObject("N" + pockets[i].Label, typeof(RectTransform));
+                var go = Casino.Shared.UnityObjects.Create("N" + pockets[i].Label, typeof(RectTransform));
                 go.transform.SetParent(_head, false);
 
                 var text = go.AddComponent<TextMeshProUGUI>();
@@ -955,7 +835,7 @@ namespace Roulette.Client
                     text.font = _font;
                 }
 
-                var rect = (RectTransform)go.transform;
+                var rect = go.GetComponent<RectTransform>();
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.sizeDelta = new Vector2(diameter * 0.09f, diameter * 0.055f);
@@ -1008,7 +888,7 @@ namespace Roulette.Client
 
             var image = _ball.GetComponent<Image>();
             var art = Textures.FromFile(System.IO.Path.Combine(
-                System.IO.Path.GetDirectoryName(RouletteClientPlugin.Instance?.Info?.Location ?? ".") ?? ".",
+                System.IO.Path.GetDirectoryName(typeof(Casino.Client.CasinoPlugin).Assembly.Location ?? ".") ?? ".",
                 "ball.png"));
 
             if (art != null)
@@ -1032,14 +912,14 @@ namespace Roulette.Client
 
         private static RectTransform NewImage(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
 
             var image = go.GetComponent<Image>();
             image.color = colour;
             image.raycastTarget = false;
 
-            return (RectTransform)go.transform;
+            return go.GetComponent<RectTransform>();
         }
     }
 

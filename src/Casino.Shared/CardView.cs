@@ -41,12 +41,12 @@ namespace Casino.Shared
         {
             var faceDown = string.IsNullOrEmpty(code) || code.Length < 2;
 
-            var go = new GameObject(
+            var go = Casino.Shared.UnityObjects.Create(
                 faceDown ? "Card_back" : "Card_" + code,
                 typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(Width, Height);
 
             var image = go.GetComponent<Image>();
@@ -91,15 +91,15 @@ namespace Casino.Shared
         /// </summary>
         internal static GameObject BuildSlotted(Transform parent, string code, TMP_FontAsset font, float scale = 1f)
         {
-            var slot = new GameObject("Slot", typeof(RectTransform));
+            var slot = Casino.Shared.UnityObjects.Create("Slot", typeof(RectTransform));
             slot.transform.SetParent(parent, false);
 
-            var slotRect = (RectTransform)slot.transform;
+            var slotRect = slot.GetComponent<RectTransform>();
             slotRect.sizeDelta = new Vector2(Width * scale, Height * scale);
 
             var card = Build(slotRect, code, font);
 
-            var rect = (RectTransform)card.transform;
+            var rect = card.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
@@ -126,7 +126,7 @@ namespace Casino.Shared
 
             var back = Build(slot, null, font);
 
-            var rect = (RectTransform)back.transform;
+            var rect = back.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
@@ -157,7 +157,7 @@ namespace Casino.Shared
             inner.sprite = Textures.RoundedBox(8, BackPattern, BackPattern);
             inner.type = Image.Type.Sliced;
 
-            var innerRect = (RectTransform)inner.transform;
+            var innerRect = inner.GetComponent<RectTransform>();
             innerRect.anchorMin = Vector2.zero;
             innerRect.anchorMax = Vector2.one;
             innerRect.offsetMin = new Vector2(10f, 10f);
@@ -179,7 +179,7 @@ namespace Casino.Shared
             var pip = NewImage("Pip", rect, Color.white);
             pip.sprite = Textures.Suit(suit, colour);
             pip.preserveAspect = true;
-            var pipRect = (RectTransform)pip.transform;
+            var pipRect = pip.GetComponent<RectTransform>();
             pipRect.anchorMin = pipRect.anchorMax = new Vector2(0.5f, 0.5f);
             pipRect.pivot = new Vector2(0.5f, 0.5f);
             pipRect.sizeDelta = new Vector2(46f, 46f);
@@ -200,10 +200,10 @@ namespace Casino.Shared
         /// </summary>
         private static void Corner(RectTransform card, string rank, char suit, TMP_FontAsset font, Color colour, bool flipped)
         {
-            var holder = new GameObject(flipped ? "CornerFlipped" : "Corner", typeof(RectTransform));
+            var holder = Casino.Shared.UnityObjects.Create(flipped ? "CornerFlipped" : "Corner", typeof(RectTransform));
             holder.transform.SetParent(card, false);
 
-            var rect = (RectTransform)holder.transform;
+            var rect = holder.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(24f, 38f);
             rect.anchorMin = rect.anchorMax = flipped ? new Vector2(1f, 0f) : new Vector2(0f, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
@@ -220,7 +220,7 @@ namespace Casino.Shared
             var pip = NewImage("Pip", rect, Color.white);
             pip.sprite = Textures.Suit(suit, colour);
             pip.preserveAspect = true;
-            var pipRect = (RectTransform)pip.transform;
+            var pipRect = pip.GetComponent<RectTransform>();
             pipRect.anchorMin = pipRect.anchorMax = new Vector2(0.5f, 0f);
             pipRect.pivot = new Vector2(0.5f, 0f);
             pipRect.sizeDelta = new Vector2(13f, 13f);
@@ -229,7 +229,7 @@ namespace Casino.Shared
 
         private static Image NewImage(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             var image = go.GetComponent<Image>();
             image.color = colour;
@@ -239,7 +239,7 @@ namespace Casino.Shared
 
         private static TextMeshProUGUI Text(Transform parent, string value, TMP_FontAsset font, float size, Color colour)
         {
-            var go = new GameObject("Rank", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Rank", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();

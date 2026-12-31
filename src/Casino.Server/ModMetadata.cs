@@ -35,24 +35,24 @@ public record ModMetadata : IModMetadata
 
     public string Author { get; init; } = "JoelHauser";
 
-    public List<string>? Contributors { get; init; }
+    public List<string>? Contributors { get; init; } = ["VoxPhantom98"];
 
-    public SemanticVersioning.Version Version { get; init; } = new("1.3.3");
+    public SemanticVersioning.Version Version { get; init; } = new("1.6.4");
 
     /// <summary>
-    /// Targets SPT 4.1.3. "~4.1.3" is >=4.1.3 &lt;4.2.0, so it also covers later 4.1
+    /// Targets the SPT 5.0.x series of
     /// patches.
     ///
     /// **A hard gate.** A mod outside the range loads nothing and logs nothing, so
     /// silence at startup means this line, not a bug in the game code.
     /// </summary>
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 
     public List<string>? Incompatibilities { get; init; }
 
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
 
-    public string? Url { get; init; } = "https://github.com/JoelHauser/SPT-Casino";
+    public string? Url { get; init; } = "https://github.com/VoxPhantom98/SPT-Casino";
 
     public string License { get; init; } = "MIT";
 

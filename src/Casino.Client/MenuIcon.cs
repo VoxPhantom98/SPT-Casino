@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Textures = Casino.Shared.Textures;
 using System.Linq;
 using UnityEngine;

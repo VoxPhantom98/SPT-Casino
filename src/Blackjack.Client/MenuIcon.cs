@@ -1,4 +1,4 @@
-﻿using Casino.Shared;
+using Casino.Shared;
 using System;
 using System.Linq;
 using UnityEngine;

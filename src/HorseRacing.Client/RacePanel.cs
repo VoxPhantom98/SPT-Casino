@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Casino.Shared;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -143,7 +145,7 @@ namespace HorseRacing.Client
                 FadeTo(1f, null);
 
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_root.GetComponent<RectTransform>());
 
                 // Re-ping on every open: balances move while the panel is shut, and a
                 // stake stranded by an interrupted race is handed back here.

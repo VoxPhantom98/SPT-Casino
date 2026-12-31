@@ -20,6 +20,7 @@ namespace Casino.Shared
     internal enum Cue
     {
         /// <summary>A card sliding in from the dealer point. Poker and Blackjack both fire this once per card, already staggered by DealAnimator -- see Deal.</summary>
+        DiceRoll,
         CardDeal,
 
         /// <summary>A card already on the table turning over. Poker's showdown, Blackjack's hole card -- see DealAnimator.Flip. Timed to the swap instant, not the start of the shrink.</summary>
@@ -98,6 +99,7 @@ namespace Casino.Shared
         /// </summary>
         private static readonly Dictionary<Cue, string> FileNames = new Dictionary<Cue, string>
         {
+            [Cue.DiceRoll] = "dice-roll",
             [Cue.CardDeal] = "card-deal",
             [Cue.CardFlip] = "card-flip",
             [Cue.ChipBet] = "chip-bet",

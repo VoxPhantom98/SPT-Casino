@@ -46,7 +46,7 @@ namespace Casino.Shared
         internal static void Deal(GameObject card, float delay, RectTransform origin, float duration = DefaultDuration)
         {
             var host = Host.Plugin;
-            var rect = card == null ? null : card.transform as RectTransform;
+            var rect = card == null ? null : card.GetComponent<RectTransform>();
 
             if (host == null || rect == null || origin == null)
             {
@@ -146,8 +146,8 @@ namespace Casino.Shared
         internal static void Flip(GameObject face, GameObject back, float delay, float duration = DefaultDuration)
         {
             var host = Host.Plugin;
-            var faceRect = face == null ? null : face.transform as RectTransform;
-            var backRect = back == null ? null : back.transform as RectTransform;
+            var faceRect = face == null ? null : face.GetComponent<RectTransform>();
+            var backRect = back == null ? null : back.GetComponent<RectTransform>();
 
             if (host == null || faceRect == null || backRect == null)
             {

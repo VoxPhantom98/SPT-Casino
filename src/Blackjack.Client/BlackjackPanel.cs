@@ -1,10 +1,12 @@
-﻿using Casino.Shared;
+using Casino.Shared;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -123,7 +125,7 @@ namespace Blackjack.Client
         private static Vector4 _feltFraction = new Vector4(0.03f, 0.03f, 0.03f, 0.03f);
 
         private static string TableImagePath => System.IO.Path.Combine(
-            System.IO.Path.GetDirectoryName(BlackjackClientPlugin.Instance?.Info?.Location ?? ".") ?? ".",
+            System.IO.Path.GetDirectoryName(typeof(Casino.Client.CasinoPlugin).Assembly.Location ?? ".") ?? ".",
             "table.png");
 
         private static string _wallet = "Roubles";
@@ -165,7 +167,7 @@ namespace Blackjack.Client
                 // raycast expected it -- appeared to "wake up" the rest. Doing it here
                 // means the table is live the moment it opens.
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_root.GetComponent<RectTransform>());
 
                 RefreshBalances();
 
@@ -585,7 +587,7 @@ namespace Blackjack.Client
 
             _handsRow.localScale = Vector3.one;
 
-            var area = _handsRow.parent as RectTransform;
+            var area = _handsRow.parent.GetComponent<RectTransform>();
             if (area == null)
             {
                 return;
@@ -783,7 +785,7 @@ namespace Blackjack.Client
             }
 
             Balances.Clear();
-            foreach (var entry in balances.Children<JProperty>())
+            foreach (var entry in balances.AsObject().Properties())
             {
                 Balances[entry.Name] = entry.Value.ToObject<long>();
             }
@@ -808,7 +810,7 @@ namespace Blackjack.Client
             Maximums.Clear();
             Minimums.Clear();
 
-            foreach (var entry in limits.Children<JProperty>())
+            foreach (var entry in limits.AsObject().Properties())
             {
                 Maximums[entry.Name] = entry.Value?["Max"]?.ToObject<long>() ?? 0;
                 Minimums[entry.Name] = entry.Value?["Min"]?.ToObject<long>() ?? 0;
@@ -903,7 +905,7 @@ namespace Blackjack.Client
         {
             _font = BorrowFont();
 
-            var canvasObject = new GameObject(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvasObject = Casino.Shared.UnityObjects.Create(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 30000;
@@ -968,7 +970,7 @@ namespace Blackjack.Client
                 var table = NewImage("Table", root, Color.white);
                 table.sprite = photo;
                 table.preserveAspect = true;
-                var tableRect = (RectTransform)table.transform;
+                var tableRect = table.GetComponent<RectTransform>();
                 SetSize(tableRect, tableWidth, tableHeight);
 
                 felt = tableRect;
@@ -988,7 +990,7 @@ namespace Blackjack.Client
                 var vignette = NewImage("Vignette", felt, Color.white);
                 vignette.sprite = Textures.Vignette(new Color(0f, 0f, 0f, 0.55f));
                 vignette.raycastTarget = false;
-                Stretch((RectTransform)vignette.transform);
+                Stretch(vignette.GetComponent<RectTransform>());
 
                 _feltFraction = new Vector4(0.03f, 0.03f, 0.03f, 0.03f);
             }
@@ -1184,7 +1186,7 @@ namespace Blackjack.Client
             Tile($"{Get("CurrentStreak"):N0} / {Get("BestStreak"):N0}", "streak / best", Ink);
 
             var byCurrency = stats["ByCurrency"] as JObject;
-            if (byCurrency == null || !byCurrency.HasValues)
+            if (byCurrency == null || byCurrency.Count == 0)
             {
                 _statsEmpty.text = "Nothing staked yet.";
                 _statsEmpty.color = Faint;
@@ -1278,7 +1280,7 @@ namespace Blackjack.Client
             var spot = NewImage("Spot", area, Gold);
             spot.sprite = Textures.Ring(Gold);
             spot.raycastTarget = false;
-            var spotRect = (RectTransform)spot.transform;
+            var spotRect = spot.GetComponent<RectTransform>();
             spotRect.anchorMin = spotRect.anchorMax = new Vector2(0.5f, 0.5f);
             spotRect.pivot = new Vector2(0.5f, 0.5f);
             spotRect.sizeDelta = new Vector2(150f, 150f);
@@ -1387,9 +1389,9 @@ namespace Blackjack.Client
                 8, new Color(0.05f, 0.05f, 0.06f, 1f), new Color(0.11f, 0.11f, 0.12f, 1f), ChipEdge);
             SetSize(frame, 340f, 44f);
 
-            var viewport = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+            var viewport = Casino.Shared.UnityObjects.Create("TextArea", typeof(RectTransform), typeof(RectMask2D));
             viewport.transform.SetParent(frame, false);
-            var viewportRect = (RectTransform)viewport.transform;
+            var viewportRect = viewport.GetComponent<RectTransform>();
             Stretch(viewportRect);
             viewportRect.offsetMin = new Vector2(10f, 5f);
             viewportRect.offsetMax = new Vector2(-10f, -5f);
@@ -1408,7 +1410,7 @@ namespace Blackjack.Client
             // enforced by the validator below instead, which does the same job and
             // leaves the text this can write to it alone.
             input.contentType = TMP_InputField.ContentType.Standard;
-            input.onValidateInput = Casino.Shared.MoneyField.DigitsOnly;
+            input.onValidateInput = (System.Func<string,int,char,char>)Casino.Shared.MoneyField.DigitsOnly;
 
             // The caret, which this box did not have one of worth the name until the
             // slot machine needed the same thing and it moved into Casino.Shared.
@@ -1574,7 +1576,7 @@ namespace Blackjack.Client
 
         private static TextMeshProUGUI Label(Transform parent, string text, float size, Color colour, TextAlignmentOptions align)
         {
-            var go = new GameObject("Label", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Label", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -1594,7 +1596,7 @@ namespace Blackjack.Client
 
         private static Image NewImage(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             var image = go.GetComponent<Image>();
             image.color = colour;
@@ -1616,12 +1618,12 @@ namespace Blackjack.Client
                 image.color = fill;
             }
 
-            return (RectTransform)image.transform;
+            return image.GetComponent<RectTransform>();
         }
 
         private static RectTransform NewRow(string name, Transform parent, float spacing)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var layout = go.AddComponent<HorizontalLayoutGroup>();
@@ -1632,7 +1634,7 @@ namespace Blackjack.Client
             layout.childControlWidth = false;
             layout.childControlHeight = false;
 
-            return (RectTransform)go.transform;
+            return go.GetComponent<RectTransform>();
         }
 
         /// <summary>
@@ -1760,7 +1762,7 @@ namespace Blackjack.Client
 
             BlackjackClientPlugin.Log.LogWarning("[Blackjack] no EventSystem in the scene; adding one.");
 
-            var go = new GameObject("BlackjackEventSystem",
+            var go = Casino.Shared.UnityObjects.Create("BlackjackEventSystem",
                 typeof(UnityEngine.EventSystems.EventSystem),
                 typeof(UnityEngine.EventSystems.StandaloneInputModule));
 
@@ -1788,3 +1790,4 @@ namespace Blackjack.Client
         }
     }
 }
+

@@ -1,139 +1,106 @@
 # SPT Casino
 
-A casino for [SPT](https://sp-tarkov.com) 4.1.x. One tab on the menu bar opens a
-lobby; the lobby has six tables.
+A casino for **SPT 5.0.x**. One CASINO tab opens a lobby with eight tables.
 
-| | |
+| Table | How it plays |
 | --- | --- |
 | **Blackjack** | Twenty-one against the dealer. |
-| **Poker** | No-limit hold'em against bots, seated under names drawn from the game's own PMC nickname list. |
-| **Roulette** | A single-zero European wheel that actually spins, and a full betting cloth to play it from. |
-| **Slots** | Five reels and 243 ways, spinning the item icons out of your own install. AUTO and SPEED keep it moving without a click every time. Takes roubles, dollars or euros. |
-| **Horse Racing** | Eight runners over three distances -- a five-furlong dash, a mile, and a two-mile marathon. The same horses run all three and the form changes with the trip: a sprinter that wins one race in six over five furlongs wins one in forty over two miles. Back one to win, place or show, or pick the first two for an exacta. Every price is exact and the house takes 6%. Roubles, dollars or euros. |
-| **Casino War** | One card each, high card wins, aces high. On a tie, go to war or surrender half. An optional tie bet pays 10 to 1. AUTO and SPEED, as on the slot machine. Six decks; roubles, dollars or euros. |
+| **Poker** | No-limit hold'em against bots with names from the game's PMC nickname list. |
+| **Roulette** | A single-zero European wheel and a full betting cloth. |
+| **Slots** | Five reels, 243 ways, AUTO and SPEED. Roubles, dollars or euros. |
+| **Horse Racing** | Eight runners over three distances. Win, place, show, exacta and quinella bets. Roubles, dollars or euros. |
+| **Casino War** | High card wins; on a tie, go to war or surrender. Optional tie bet, AUTO and SPEED. |
+| **Craps** | Physical dice on a distressed felt tray. Set a point and hit it before a seven. ALL IN and saved statistics. |
+| **Fortune Wheel** | A large color-coded wheel with prizes up to 1,000x, a clickable center and spin sound. |
 
-**It plays for real money out of your stash -- never your gear.** A stake leaves the
-moment you commit it and winnings are paid straight back in, and it only ever comes
-from what is actually put away: pockets, the secure container, backpack and rig are
-untouched, so a bet can never eat into what you're about to carry into a raid. There
-is no chip balance and nothing to cash out. If your stash is too full to take a
-payout, it arrives in the post instead.
+Wagers use currency from your **stash**, not your equipped gear. Winnings return to
+the stash, or arrive by message when the stash cannot hold them. There is no separate
+chip balance to cash out.
 
-The house edge is real too, and it is computed rather than guessed at. Roulette keeps
-2.70% of everything staked on it; the slot machine returns 92.51% and keeps the rest.
-Casino War keeps 2.88% if you go to war on every tie, 3.70% if you always surrender,
-and 18.65% of the tie bet. The others are not charity either.
+The original tables retain their rules. Roulette has a 2.70% house edge, Slots returns
+92.51%, and Horse Racing has a 6% house edge. The new tables use custom payouts:
+a craps point win returns 3.5x including the stake, and the Fortune Wheel's theoretical
+return is 1,210%. See the [1.6.4 changelog](releases/casino/CHANGELOG-1.6.4.md) for
+the complete wheel distribution and craps rules.
 
 ## Installing
 
-Extract over your SPT folder -- the one holding `SPT_Runtime` -- and start the server.
+Download **SPT_CasinoV1.6.4.zip** from [Releases](https://github.com/VoxPhantom98/SPT-Casino/releases/latest).
+Close the game and stop the server, then extract into your SPT folder and overwrite
+the mod files. Keep your existing casino configuration and `data` folder.
 
-**If you have Blackjack, Poker or Roulette installed separately, remove them first.**
-They are all part of this now. Leaving them gives you extra tabs on the bar and several
-copies of the same key handler fighting over the escape key.
+For **Fika**, install `BepInEx/plugins/Casino` on every playing client and
+`SPT_Runtime/user/mods/Casino` on the server. Update both sides together. The wheel
+refuses mismatched client/server rules before taking a wager.
 
-You should see a `[Casino] client loaded` line in `BepInEx/LogOutput.log` and one
-`[Casino]` line in the server console. Silence there means the version gate rather than
-a bug: the server declares `~4.1.3` and loads nothing outside it.
+If you still have the old standalone Blackjack, Poker, Roulette or Slots mods,
+remove those duplicate installations. They are included in Casino now.
 
-Each table can be made talkative on its own, with `VerboseLogging` in its config file
-beside the mod -- `blackjack.config.json`, `poker.config.json`, `roulette.config.json`,
-`slots.config.json`, `horseracing.config.json`, `war.config.json`.
+The client logs `[Casino] client loaded` in `BepInEx/LogOutput.log`; the server
+prints the Casino version at startup. This release targets SPT 5.0.x. Older SPT
+4.1.x downloads remain on their original releases.
 
 ## Playing
 
-**CASINO** on the bar along the bottom of the menu. It is on every out-of-raid screen,
-so the tables open from the hideout or the flea market without backing out first.
+Click **CASINO** on the out-of-raid menu bar. Escape leaves a table and returns to
+the lobby; Escape again closes the casino. The first visit shows a welcome card.
 
-Escape leaves a table and brings you back to the lobby. Escape again closes the casino,
-and only the casino -- the screen behind it stays where it was.
+Craps and Fortune Wheel take roubles, dollars or euros. Choose the currency before
+placing a wager. An active craps point retains its original stake and currency until
+the round finishes. Closing the table does not discard the saved point.
 
-The first time an account walks in, a card explains what the money does. Read it once.
-
-Cards deal the way a dealer would throw them -- sliding in from one spot on the table
-rather than popping into place -- and a hole card turns over in place instead of being
-dealt again when it's revealed. The result doesn't post until every card involved has
-actually finished turning over.
-
-Blackjack, Slots and Casino War each keep a running record behind their own STATS
-button: rounds or pulls, wins and losses, best streak, and staked and returned per
-currency. Poker and Roulette don't have one yet.
-
-At the war table a tie stops the hand and leaves your bet on the table until you
-answer. Close the table and it is still waiting when you come back.
+Craps, Blackjack, Slots and Casino War have statistics buttons. The wheel shows
+the last five spins from the current visit, including the amount returned and net gain.
 
 ### Settings
 
-F12 opens BepInEx's configuration manager. The casino keeps a handful of switches
-there:
-
-| Section | Setting | |
-| --- | --- | --- |
-| Menu | **Show the task-bar tab** | Whether CASINO appears on the bar at all. |
-| Menu | **Put the tab on the right** | Sits it with CHARACTER instead of beside HIDEOUT. |
-| Poker | **Buy-in** | What sitting down costs. Five seats, always. |
-| Blackjack | **Enforce the table maximum** | Refuse a wager over the limit instead of trimming it. |
-| Slots | **No maximum stake** | Bet as much as you like. The minimum still applies. |
-| Horse Racing | **No maximum slip total** | Lifts the cap on what a whole slip may cost. It does not lift far: the limit here is arithmetic rather than caution, since the longest price pays over 750 for one. |
-| Casino War | **No maximum bet** | Bet up to 100,000,000 on the main bet and the tie bet. The minimum still applies. |
+F12 opens BepInEx's configuration manager. Menu placement, Poker buy-in and the
+existing tables' maximum-wager options remain available. Per-table server logging
+is configured in the JSON files beside the server DLLs.
 
 ## Known issues
 
-**Casino War is new in 1.3.3.** It has been played, and its rules, odds and money path
-are covered by tests the same way every other table's are. It has had the least time in
-front of people of any table, so if anything looks out of place or a hand settles
-wrong, please report it.
+The new tables and SPT 5.0 port need more live client/server and Fika testing.
+Automated payout, saved-state, currency and replay checks pass, and the client's
+static IL2CPP scan is clean. Please report problems with the relevant client and
+server logs.
 
-**Horse Racing is new.** It has been played and the money side is covered by tests the
-same way every other table is -- stakes, payouts and the house edge are all checked, and
-the race you watch is guaranteed to finish in the order you are paid for. It has had far
-less time in front of people than the other four, so anything that reads wrong is worth
-reporting.
-
-**Sound is wired in but silent for now.** Every action -- dealing, chips landing, the
-wheel and reels spinning, the win banner -- already fires its own cue; no audio files
-ship with the mod yet, so nothing plays. Drop one into the plugin's `sounds` folder,
-named for the cue, and it plays immediately -- no rebuild required.
+Craps dice are simulated by the playing client; the server does not independently
+verify their physical result. The wheel's 100 equally likely outcomes are selected
+on the server.
 
 ## Building
 
-Requires the .NET 10 SDK, and an SPT 4.1.x install for the plugin.
+Requires the **.NET 10 SDK** and a local **SPT 5.0** installation for its assemblies.
+Use the existing casino packaging entry point:
 
+```powershell
+./scripts/casino/pack.ps1 -SPTPath 'C:\path\to\SPT' -Zip
 ```
-dotnet build SPT-Casino.slnx
-dotnet test  SPT-Casino.slnx
-scripts/casino/pack.ps1 -InstallPath 'C:\path\to\SPT'
+
+The script builds the client and every server assembly, checks the artwork and
+settings, and writes `releases/casino/SPT_CasinoV1.6.4.zip`. ZIPs are attached to
+GitHub releases and are not committed to the repository.
+
+To run the new table checks:
+
+```powershell
+$env:SPT5_DIR = 'C:\path\to\SPT'
+dotnet run --project tests/Arcade.Server.Checks/Tests.csproj -c Release
+dotnet run --project tests/WheelPresentationChecks/WheelPresentationChecks.csproj -c Release
 ```
-
-`Casino.Client` is net472 and is compiled against the assemblies of a real install,
-found through `$(SPTPath)` or passed with `-p:SPTPath=<install root>`. Everything else
-is .NET 10 and builds anywhere.
-
-`pack.ps1` will not write over a running server's assemblies. It says so and installs
-the plugin anyway, so a client-only change does not need the server stopped.
 
 ## How it is laid out
 
-```
-src/Casino.Client     the plugin: tab, lobby, welcome and gift cards, escape key
-src/Casino.Shared     one copy of what every table draws with
-src/Casino.Server     the mod metadata, the startup line, and the 1.2.6 gift
-src/<Table>.Client    each table's panel and views, compiled into the plugin
-src/<Table>.Server    each table's server code, on its own routes
-src/<Table>.Game      the rules, with no SPT types in them, unit tested
-tools/<Table>.Console a harness that plays the game in a terminal (Blackjack, Poker)
-docs/<table>.md       that table's working notes
-```
+One client plugin compiles the table panels and shared drawing code. One server mod
+folder holds the metadata, the original tables' game/server assemblies and
+`Casino.ExtraGames.Server.dll` for Craps and Fortune Wheel.
 
-**One plugin and one server mod**, however many tables there are. The tables were three
-separate mods until September 2026; they now install into a single folder each side,
-and the server folder holds one metadata class beside a `.Server` and a `.Game`
-assembly per table. SPT is perfectly happy loading them all as one mod, and that is
-what stops the menu bar growing a tab every time a game is added.
+Rules live under `src/<Table>.Game`, server routes under `src/<Table>.Server`, and
+panels under `src/<Table>.Client`. The two new tables share `src/Arcade.Game` and
+`src/Arcade.Server`; their client views live in `src/Casino.Client`.
 
-Each table still keeps its own money in its own place, including the record of what the
-house owes a player whose hand was interrupted.
+## Credits and licence
 
-## Licence
-
-Not yet chosen.
+Original SPT Casino by **JoelHauser**. Maintained and updated by **VoxPhantom98**.
+Licensed under [MIT](LICENSE).

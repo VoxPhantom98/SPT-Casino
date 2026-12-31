@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.Globalization;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
+using SPTushonka.Common.Http;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -183,7 +185,7 @@ namespace Casino.Client
             {
                 var body = RequestHandler.PostJson(route, json);
 
-                return string.IsNullOrEmpty(body) ? null : JObject.Parse(body);
+                return string.IsNullOrEmpty(body) ? null : System.Text.Json.Nodes.JsonNode.Parse(body)?.AsObject();
             }
             catch (Exception ex)
             {
@@ -253,7 +255,7 @@ namespace Casino.Client
         {
             Close();
 
-            var canvasObject = new GameObject(
+            var canvasObject = Casino.Shared.UnityObjects.Create(
                 RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
             UnityEngine.Object.DontDestroyOnLoad(canvasObject);

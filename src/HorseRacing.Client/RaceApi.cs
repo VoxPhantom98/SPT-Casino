@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
+using SPTushonka.Common.Http;
 
 namespace HorseRacing.Client
 {
@@ -91,7 +93,7 @@ namespace HorseRacing.Client
                     return null;
                 }
 
-                return JObject.Parse(body);
+                return System.Text.Json.Nodes.JsonNode.Parse(body)?.AsObject();
             }
             catch (Exception ex)
             {

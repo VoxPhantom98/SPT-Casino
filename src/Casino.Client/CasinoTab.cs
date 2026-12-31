@@ -79,7 +79,44 @@ namespace Casino.Client
         private const string TabName = "CasinoTab";
 
         /// <summary>Our tab, while it lives. Unity's null check covers a destroyed one.</summary>
+        private static int _lastClick = -1;
+        internal static void Activate(string source)
+        {
+            if (_lastClick == Time.frameCount) return;
+            if (InRaid)
+            {
+                CasinoPlugin.Log.LogWarning("[Casino] Open ignored while raid is active: " + DimReason());
+                return;
+            }
+            _lastClick = Time.frameCount;
+            CasinoFeedback.TabClick();
+            CasinoPlugin.Log.LogInfo("[Casino] Open requested via " + source);
+            try { CasinoLobby.Toggle(); }
+            catch (Exception ex) { CasinoPlugin.Log.LogError("[Casino] Lobby failed: " + ex); }
+        }
+
+        private static void InstallButton(GameObject tab)
+        {
+            var hit = Casino.Shared.UnityObjects.Create("CasinoHitArea", typeof(RectTransform),
+                typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement), typeof(Button));
+            hit.GetComponent<LayoutElement>().ignoreLayout = true;
+            var rect = hit.GetComponent<RectTransform>();
+            rect.SetParent(tab.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var target = hit.GetComponent<Image>();
+            target.color = Color.clear;
+            target.raycastTarget = true;
+            var button = hit.GetComponent<Button>();
+            button.targetGraphic = target;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => Activate("menu button"));
+        }
         private static GameObject _tab;
+        private static MenuTaskBar _installedBar;
+        private static readonly RaidMenuGate RaidGate = new();
+
 
         /// <summary>
         /// Which end the live tab was built for, so that moving it in the F12 menu takes
@@ -152,16 +189,16 @@ namespace Casino.Client
             {
                 if (!Singleton<GameWorld>.Instantiated)
                 {
-                    return false;
+                    return RaidGate.InRaid(0, false, false, false, true, false);
                 }
 
                 var world = Singleton<GameWorld>.Instance;
 
                 // Unity's null, deliberately: a destroyed world is null here and is not
                 // null to the check above.
-                if (world == null)
+                if (world == null || !world.gameObject.activeInHierarchy)
                 {
-                    return false;
+                    return RaidGate.InRaid(0, false, false, false, true, false);
                 }
 
                 // The hideout and the narrated scenes are worlds without being raids.
@@ -171,13 +208,16 @@ namespace Casino.Client
                 // written here at all, only looked up at runtime. Walking the actual
                 // type's own base chain by name is what `is` does under the hood --
                 // this is that, done through reflection instead of the type itself.
-                var worldType = world.GetType();
-                return !DerivesFromNamed(worldType, "HideoutGameWorld")
-                    && !DerivesFromNamed(worldType, "NarrateGameWorld");
+                // GetType() reports the managed interop wrapper; inspect the actual native world.
+                var worldType = world.GetIl2CppType();
+                bool nonRaid = DerivesFromNamed(worldType, "HideoutGameWorld") || DerivesFromNamed(worldType, "NarrateGameWorld");
+                var game = Singleton<AbstractGame>.Instantiated ? Singleton<AbstractGame>.Instance : null;
+                return RaidGate.InRaid(world.GetInstanceID(), true, nonRaid, game != null,
+                    game == null || game.Status == GameStatus.Stopped, Bar != null && Bar.gameObject.activeInHierarchy);
             }
         }
 
-        private static bool DerivesFromNamed(Type type, string name)
+        private static bool DerivesFromNamed(Il2CppSystem.Type type, string name)
         {
             for (var t = type; t != null; t = t.BaseType)
             {
@@ -200,9 +240,11 @@ namespace Casino.Client
 
             var world = Singleton<GameWorld>.Instance;
 
-            return world == null
-                ? "world destroyed but still latched in the singleton"
-                : "world is " + world.GetType().Name;
+            if (world == null) return "world destroyed but still latched in the singleton";
+            var game = Singleton<AbstractGame>.Instantiated ? Singleton<AbstractGame>.Instance : null;
+            return "world=" + world.GetIl2CppType().Name + ", active=" + world.gameObject.activeInHierarchy
+                + ", game=" + (game == null ? "released" : game.Status.ToString())
+                + ", menu=" + (Bar != null && Bar.gameObject.activeInHierarchy);
         }
 
         private static MenuTaskBar Bar =>
@@ -223,7 +265,7 @@ namespace Casino.Client
         /// </summary>
         internal static IEnumerator Heartbeat()
         {
-            var idle = new WaitForSeconds(1f);
+            var idle = new WaitForSecondsRealtime(1f);
 
             while (true)
             {
@@ -264,10 +306,17 @@ namespace Casino.Client
                 return;
             }
 
+            var currentBar = Bar;
+            if (_tab != null && (currentBar == null || _installedBar != currentBar || !_tab.transform.IsChildOf(currentBar.transform)
+                || (currentBar.gameObject.activeInHierarchy && !_tab.activeInHierarchy)))
+                Remove();
+
             if (_tab != null)
             {
                 if (_builtOnRight == OnRight)
                 {
+                    RefreshMirror(currentBar);
+                    if (_tab == null) return;
                     // The row is shared with the game's own tabs and with whatever
                     // other mods have added, and it is over-subscribed easily. See
                     // TabCrowding.
@@ -288,7 +337,7 @@ namespace Casino.Client
 
             // The menu is up, so the wheel can start painting itself. Many seconds
             // before the earliest possible click, and on a thread nobody is waiting on.
-            CasinoWarmup.Begin();
+            // Roulette is painted on demand on the Unity thread.
         }
 
         private static void Remove()
@@ -299,6 +348,7 @@ namespace Casino.Client
             }
 
             _tab = null;
+            _installedBar = null; _pressedTab = null;
             TabCrowding.Forget();
         }
 
@@ -378,7 +428,7 @@ namespace Casino.Client
         {
             var tabs = Keyed(bar);
             var row = tabs.Values
-                .OrderBy(t => ScreenRect(t.transform as RectTransform).center.x)
+                .OrderBy(t => ScreenRect(t.GetComponent<RectTransform>()).center.x)
                 .ToList();
 
             // Nothing laid out yet: the bar exists from the moment PreloaderUI does, but
@@ -420,6 +470,9 @@ namespace Casino.Client
             clone.SetActive(true);
 
             Neuter(clone);
+            var canvasGroup = clone.GetComponent<CanvasGroup>() ?? clone.AddComponent<CanvasGroup>();
+            canvasGroup.interactable = canvasGroup.blocksRaycasts = true;
+            InstallButton(clone);
             Silence(bar, from, clone.transform);
             Relabel(clone, from, "CASINO");
             MenuIcon.Draw(clone.transform);
@@ -433,9 +486,11 @@ namespace Casino.Client
             // dims when it locks the row for a raid. See the note on RouletteTabClick.Mirror.
             click.MirrorGroup = from.GetComponent<CanvasGroup>();
 
+            clone.transform.Find("CasinoHitArea")?.SetAsLastSibling();
             Place(clone, group, container, wantRight);
 
             _tab = clone;
+            _installedBar = bar;
             _builtOnRight = wantRight;
             CasinoPlugin.Log.LogInfo(
                 $"[Casino] task-bar tab added, cloned from '{from.name}' " +
@@ -455,7 +510,7 @@ namespace Casino.Client
             var names = row.Select(t =>
             {
                 var key = tabs.FirstOrDefault(pair => pair.Value == t).Key;
-                var x = Mathf.RoundToInt(ScreenRect(t.transform as RectTransform).center.x);
+                var x = Mathf.RoundToInt(ScreenRect(t.GetComponent<RectTransform>()).center.x);
                 return $"{key}:{t.name}@{x}";
             });
 
@@ -877,14 +932,14 @@ namespace Casino.Client
             label.text = text;
             label.enabled = true;
 
-            var root = (RectTransform)clone.transform;
+            var root = clone.GetComponent<RectTransform>();
             var rect = label.rectTransform;
 
             // What the tab is wider than its label by: the icon, the gaps and the
             // padding. Taken from the template, where both numbers describe a tab the
             // bar has actually laid out.
             var theirs = original != null ? original.rectTransform.rect.width : 0f;
-            var chrome = Mathf.Max(0f, ((RectTransform)template).rect.width - theirs);
+            var chrome = Mathf.Max(0f, (template.GetComponent<RectTransform>()).rect.width - theirs);
             var needed = label.GetPreferredValues(text).x;
             var wanted = needed + chrome;
 
@@ -1011,7 +1066,7 @@ namespace Casino.Client
         /// </summary>
         private static void Hover(GameObject clone)
         {
-            var glow = new GameObject("Hover", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            var glow = Casino.Shared.UnityObjects.Create("Hover", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             glow.transform.SetParent(clone.transform, false);
             glow.transform.SetSiblingIndex(0);
 
@@ -1020,7 +1075,7 @@ namespace Casino.Client
             // instead of sitting behind it.
             glow.GetComponent<LayoutElement>().ignoreLayout = true;
 
-            var rect = (RectTransform)glow.transform;
+            var rect = glow.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
@@ -1067,8 +1122,8 @@ namespace Casino.Client
             // Nothing lays the row out, so we do. Kept for a build whose bar is placed by
             // hand: measured centre to centre, and from our own width rather than the
             // neighbour's.
-            var rect = (RectTransform)clone.transform;
-            var edge = ScreenRect((RectTransform)neighbour);
+            var rect = clone.GetComponent<RectTransform>();
+            var edge = ScreenRect(neighbour.GetComponent<RectTransform>());
             var mine = ScreenRect(rect);
             var step = Spacing(group, container);
 
@@ -1095,8 +1150,8 @@ namespace Casino.Client
             for (var i = 1; i < row.Count; i++)
             {
                 gaps.Add(Mathf.Abs(
-                    ScreenRect(row[i].transform as RectTransform).center.x -
-                    ScreenRect(row[i - 1].transform as RectTransform).center.x));
+                    ScreenRect(row[i].GetComponent<RectTransform>()).center.x -
+                    ScreenRect(row[i - 1].GetComponent<RectTransform>()).center.x));
             }
 
             var sorted = gaps.OrderBy(g => g).ToList();
@@ -1127,8 +1182,8 @@ namespace Casino.Client
 
             for (var i = 1; i < group.Count; i++)
             {
-                var left = ScreenRect(TabRoot(group[i - 1], container) as RectTransform);
-                var right = ScreenRect(TabRoot(group[i], container) as RectTransform);
+                var left = ScreenRect(TabRoot(group[i - 1], container).GetComponent<RectTransform>());
+                var right = ScreenRect(TabRoot(group[i], container).GetComponent<RectTransform>());
                 var gap = right.xMin - left.xMax;
                 if (gap > 0f)
                 {
@@ -1138,7 +1193,7 @@ namespace Casino.Client
 
             if (gaps.Count == 0)
             {
-                return Mathf.Max(6f, ScreenRect(TabRoot(group[0], container) as RectTransform).width * 0.1f);
+                return Mathf.Max(6f, ScreenRect(TabRoot(group[0], container).GetComponent<RectTransform>()).width * 0.1f);
             }
 
             gaps.Sort();
@@ -1152,7 +1207,7 @@ namespace Casino.Client
                 return new Rect();
             }
 
-            var corners = new Vector3[4];
+            var corners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
             rect.GetWorldCorners(corners);
 
             var min = new Vector2(
@@ -1166,6 +1221,52 @@ namespace Casino.Client
             // pixels. Reading a wrong number here only ever costs us the tab's position.
             return new Rect(min, max - min);
         }
+        internal static void RefreshFeedback() => CasinoFeedback.Refresh(_tab);
+        private static void RefreshMirror(MenuTaskBar bar)
+        {
+            if (bar == null || !bar.gameObject.activeInHierarchy) return;
+            var click = _tab.GetComponent<RouletteTabClick>();
+            if (click == null) { Remove(); return; }
+            if (click.Mirror != null && click.Mirror.gameObject.activeInHierarchy && click.Mirror.IsInteractable()
+                && (click.MirrorGroup == null || click.MirrorGroup.interactable)) return;
+            var live = Keyed(bar).Values.FirstOrDefault(t => t != null && t.gameObject.activeInHierarchy && t.IsInteractable());
+            if (live == null) return; // Preserve the game's real loading/raid locks.
+            click.Mirror = live;
+            click.MirrorGroup = TabRoot(live, _tab.transform.parent)?.GetComponent<CanvasGroup>();
+        }
+        private static GameObject _pressedTab;
+
+        // Run after Unity has had a chance to dispatch the original button event.
+        internal static void CheckTabClick()
+        {
+            var down = Input.GetMouseButtonDown(0);
+            var up = Input.GetMouseButtonUp(0);
+            if (!down && !up) return;
+            var pressed = _pressedTab;
+            _pressedTab = null;
+            if (_lastClick == Time.frameCount || _tab == null || !_tab.activeInHierarchy ||
+                !Wanted || InRaid || CasinoLobby.Anything || Cursor.lockState == CursorLockMode.Locked) return;
+
+            var rect = _tab.GetComponent<RectTransform>();
+            var canvas = _tab.GetComponentInParent<Canvas>();
+            if (rect == null || canvas == null || !canvas.isActiveAndEnabled) return;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, camera)) return;
+            foreach (var group in _tab.GetComponentsInParent<CanvasGroup>())
+            {
+                if (group == null || !group.isActiveAndEnabled) continue;
+                if (group.alpha < 0.05f) return;
+                if (group.gameObject != _tab && (!group.interactable || !group.blocksRaycasts)) return;
+                if (group.ignoreParentGroups) break;
+            }
+            if (down) _pressedTab = _tab;
+            if (up && (down || pressed == _tab))
+            {
+                _pressedTab = null;
+                Activate("tab hit test");
+            }
+        }
+
     }
 
     /// <summary>
@@ -1176,6 +1277,7 @@ namespace Casino.Client
     /// </summary>
     internal sealed class RouletteTabClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
+        public RouletteTabClick(System.IntPtr ptr) : base(ptr) {}
         /// <summary>
         /// A real tab to take our cue from.
         ///
@@ -1262,7 +1364,8 @@ namespace Casino.Client
                         + (Mirror == null ? "gone" : Mirror.IsInteractable().ToString()));
             }
 
-            _group.alpha = live ? 1f : LockedAlpha;
+            if (!live) _group.alpha = LockedAlpha;
+            else if (!_group.interactable) _group.alpha = 1f;
             _group.interactable = live;
 
             // The pointer can already be over the tab at the moment it locks -- queueing
@@ -1318,15 +1421,12 @@ namespace Casino.Client
             }
 
             CasinoPlugin.Log.LogInfo("[Casino] task-bar tab clicked");
-            CasinoLobby.Toggle();
+            CasinoTab.Activate("pointer");
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (_glow != null && Live)
-            {
-                _glow.gameObject.SetActive(true);
-            }
+            // The topmost hit surface supplies the hover highlight.
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -1338,3 +1438,5 @@ namespace Casino.Client
         }
     }
 }
+
+

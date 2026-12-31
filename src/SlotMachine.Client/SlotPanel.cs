@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Casino.Shared;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -945,7 +947,7 @@ namespace SlotMachine.Client
         {
             _font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
 
-            var canvasObject = new GameObject(
+            var canvasObject = Casino.Shared.UnityObjects.Create(
                 RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
             UnityEngine.Object.DontDestroyOnLoad(canvasObject);
@@ -1016,7 +1018,7 @@ namespace SlotMachine.Client
             const float reelsY = 14f;
 
             var reels = ReelView.Build(_machine, Symbols);
-            var reelsRect = (RectTransform)reels.transform;
+            var reelsRect = reels.GetComponent<RectTransform>();
             reelsRect.anchoredPosition = new Vector2(reelsX, reelsY);
 
             // A sibling of the reel windows rather than a child of one: the windows are
@@ -1603,7 +1605,7 @@ namespace SlotMachine.Client
             Tile($"{GetInt("CurrentStreak"):N0} / {GetInt("BestStreak"):N0}", "streak / best", Ink);
 
             var byCurrency = stats["ByCurrency"] as JObject;
-            if (byCurrency == null || !byCurrency.HasValues)
+            if (byCurrency == null || byCurrency.Count == 0)
             {
                 _statsEmpty.text = "Nothing staked yet.";
                 _statsEmpty.color = Dim;
@@ -1823,7 +1825,7 @@ namespace SlotMachine.Client
             // the validator instead, which does the same job and leaves this code's own
             // formatting alone. Blackjack found this first.
             input.contentType = TMP_InputField.ContentType.Standard;
-            input.onValidateInput = MoneyField.DigitsOnly;
+            input.onValidateInput = (System.Func<string,int,char,char>)MoneyField.DigitsOnly;
 
             // Long enough for any stash, plus the separators that many digits attract.
             input.characterLimit = 19;
@@ -2286,10 +2288,10 @@ namespace SlotMachine.Client
 
         private static RectTransform NewBox(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
 
@@ -2300,7 +2302,7 @@ namespace SlotMachine.Client
 
         private static TextMeshProUGUI NewText(string name, Transform parent, string text, float size)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -2316,7 +2318,7 @@ namespace SlotMachine.Client
                 label.font = _font;
             }
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
 

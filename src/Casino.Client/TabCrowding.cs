@@ -180,7 +180,7 @@ namespace Casino.Client
             // The tab measures itself from its contents, so switching the label off is
             // enough to shrink it -- but only once something asks for the measurement
             // again.
-            LayoutRebuilder.MarkLayoutForRebuild((RectTransform)tab.transform);
+            LayoutRebuilder.MarkLayoutForRebuild(tab.GetComponent<RectTransform>());
 
             _compact = compact;
 

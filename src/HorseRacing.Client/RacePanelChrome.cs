@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Casino.Shared;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -88,7 +90,7 @@ namespace HorseRacing.Client
 
             _font = FindFont();
 
-            _root = new GameObject(RootName, typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
+            _root = Casino.Shared.UnityObjects.Create(RootName, typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             UnityEngine.Object.DontDestroyOnLoad(_root);
 
             var canvas = _root.GetComponent<Canvas>();
@@ -751,7 +753,7 @@ namespace HorseRacing.Client
             input.textComponent = text;
             input.contentType = TMP_InputField.ContentType.Standard;
             input.lineType = TMP_InputField.LineType.SingleLine;
-            input.onValidateInput += MoneyField.DigitsOnly;
+            input.onValidateInput = (System.Func<string,int,char,char>)MoneyField.DigitsOnly;
 
             // Without this the caret is invisible on this font at this size, which
             // reads as a box that cannot be typed in. Slots hit exactly this and it
@@ -1012,8 +1014,8 @@ namespace HorseRacing.Client
 
         private static RectTransform New(string name, Transform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
+            var rect = go.GetComponent<RectTransform>();
             rect.SetParent(parent, false);
 
             return rect;

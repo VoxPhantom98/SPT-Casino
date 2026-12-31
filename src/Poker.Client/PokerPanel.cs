@@ -1,9 +1,11 @@
-﻿using Casino.Shared;
+using Casino.Shared;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -123,7 +125,7 @@ namespace Poker.Client
         private static bool _closing;
 
         private static string TableImagePath => System.IO.Path.Combine(
-            System.IO.Path.GetDirectoryName(PokerClientPlugin.Instance?.Info?.Location ?? ".") ?? ".",
+            System.IO.Path.GetDirectoryName(typeof(Casino.Client.CasinoPlugin).Assembly.Location ?? ".") ?? ".",
             "table.png");
 
         internal static bool IsOpen => _root != null && _root.activeSelf && !_closing;
@@ -160,7 +162,7 @@ namespace Poker.Client
                 // A canvas built this frame has not had a layout pass yet, so its
                 // controls have no real size or position until one happens.
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_root.GetComponent<RectTransform>());
 
                 // Resume rather than assume: a hand can still be live from an earlier
                 // visit, and /poker/state is what says so. Its failure is the ordinary
@@ -505,7 +507,7 @@ namespace Poker.Client
             // but board and seats both feed it, since a showdown redraw touches both.
             var latestFinish = 0f;
 
-            SetBoard(table["Community"]?.Select(c => (string)c).ToArray(), ref latestFinish);
+            SetBoard(table["Community"]?.AsArray().Select(c => (string)c).ToArray(), ref latestFinish);
             SetPot(pot);
             RenderSeats(table["Seats"] as JArray, button, ref latestFinish);
 
@@ -632,7 +634,7 @@ namespace Poker.Client
             // the street: a hand that ends with everybody folding never reaches a
             // showdown, and reading the street would show the winner's cards on most
             // pots.
-            var cards = seat["Cards"]?.Select(c => (string)c).ToArray() ?? new string[0];
+            var cards = seat["Cards"]?.AsArray().Select(c => (string)c).ToArray() ?? new string[0];
 
             var holder = NewBox("Seat" + index, _seatLayer, Color.clear);
             holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0.5f);
@@ -918,7 +920,7 @@ namespace Poker.Client
                 return actions;
             }
 
-            var moves = options["Moves"]?.Select(m => (string)m).ToArray() ?? new string[0];
+            var moves = options["Moves"]?.AsArray().Select(m => (string)m).ToArray() ?? new string[0];
             var toCall = (int?)options["ToCall"] ?? 0;
             var minRaise = (int?)options["MinRaiseTo"] ?? 0;
             var maxRaise = (int?)options["MaxRaiseTo"] ?? 0;
@@ -1116,7 +1118,7 @@ namespace Poker.Client
         {
             _font = BorrowFont();
 
-            var canvasObject = new GameObject(
+            var canvasObject = Casino.Shared.UnityObjects.Create(
                 RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
             var canvas = canvasObject.GetComponent<Canvas>();
@@ -1321,16 +1323,16 @@ namespace Poker.Client
 
         private static RectTransform NewBox(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             go.GetComponent<Image>().color = colour;
-            return (RectTransform)go.transform;
+            return go.GetComponent<RectTransform>();
         }
 
         private static TextMeshProUGUI NewText(
             string name, Transform parent, string text, float size, TextAlignmentOptions alignment)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -1375,3 +1377,4 @@ namespace Poker.Client
         }
     }
 }
+

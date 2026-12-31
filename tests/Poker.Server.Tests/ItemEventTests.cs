@@ -1,4 +1,4 @@
-﻿using Poker.Game;
+using Poker.Game;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.ItemEvent;
 

@@ -3,7 +3,7 @@ using System.Reflection;
 using Comfort.Common;
 using EFT;
 using EFT.UI;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Utils;
 
 namespace Casino.Shared
 {
@@ -35,24 +35,6 @@ namespace Casino.Shared
     /// </summary>
     internal static class ProfileSync
     {
-        /// <summary>
-        /// The event body. A public field named exactly as the server reads it: SPT
-        /// matches item-event actions case-sensitively, and this is the shape EFT's own
-        /// operations take, so the game's serialiser writes it unchanged.
-        ///
-        /// The action name is the one thing that genuinely differed between the three
-        /// copies of this file, so it is the one thing passed in. Each must stay in
-        /// step with its own server's `...Actions.Sync`.
-        /// </summary>
-        private sealed class SyncOperation
-        {
-            public SyncOperation(string action) => Action = action;
-
-            public string Action;
-
-            public override string ToString() => Action;
-        }
-
         /// <summary>
         /// Asks the game to collect whatever the server has been holding for it.
         ///
@@ -92,7 +74,9 @@ namespace Casino.Shared
                     return;
                 }
 
-                session.SendOperationRightNow(new SyncOperation(action), new Callback(OnSynced));
+                var operation = new Il2CppSystem.Collections.Generic.Dictionary<string, string>();
+                operation.Add("Action", action);
+                session.SendOperationRightNow(operation, (Action<IResult>)OnSynced);
             }
             catch (Exception error)
             {

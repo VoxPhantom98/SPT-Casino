@@ -166,6 +166,7 @@ namespace Casino.Client
         /// <summary>Shuts the whole casino: the table, the intro and the lobby.</summary>
         internal static void CloseEverything()
         {
+            if (CasinoTab.InRaid) ExtraGamesPanel.CloseForRaid();
             Games.CloseAll();
             CasinoIntro.Close();
             CasinoGift.Close();
@@ -195,7 +196,7 @@ namespace Casino.Client
         {
             _font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
 
-            var canvasObject = new GameObject(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvasObject = Casino.Shared.UnityObjects.Create(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             UnityEngine.Object.DontDestroyOnLoad(canvasObject);
             _root = canvasObject;
 
@@ -467,10 +468,10 @@ namespace Casino.Client
 
         internal static RectTransform NewBox(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
 
@@ -481,7 +482,7 @@ namespace Casino.Client
 
         internal static TextMeshProUGUI NewText(string name, Transform parent, string text, float size)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -497,7 +498,7 @@ namespace Casino.Client
                 label.font = _font;
             }
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
 

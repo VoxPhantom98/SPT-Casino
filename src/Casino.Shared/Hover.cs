@@ -28,6 +28,21 @@ namespace Casino.Shared
     /// </summary>
     internal static class Hover
     {
+        // Original Casino War button styling, also used by the extra games.
+        internal static void CasinoButton(Image face, bool primary)
+        {
+            if (face == null) return;
+            var top = primary ? new Color(.55f, .43f, .16f, 1) : new Color(.17f, .18f, .19f, .97f);
+            var bottom = primary ? new Color(.33f, .25f, .08f, 1) : new Color(.09f, .10f, .11f, .97f);
+            var edge = primary ? new Color(.72f, .58f, .26f, 1) : new Color(.30f, .28f, .24f, 1);
+            var accent = new Color(.78f, .68f, .38f, .90f);
+            Wire(face, Textures.ButtonFace(8, top, bottom, edge),
+                Textures.ButtonFace(8, Lift(top, .09f), Lift(bottom, .07f), accent),
+                Textures.ButtonFace(8, Lift(bottom, .02f), Lift(bottom, -.02f), accent));
+            face.sprite = Textures.ButtonFace(8, top, bottom, edge);
+            face.type = Image.Type.Sliced;
+        }
+
         /// <summary>How much lighter the face gets under the cursor.</summary>
         private const float HoverLift = 0.10f;
 

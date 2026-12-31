@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Casino.Shared
@@ -18,6 +18,7 @@ namespace Casino.Shared
     internal static class Textures
     {
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+        private static readonly HashSet<string> ReportedFiles = new HashSet<string>();
 
         /// <summary>
         /// A rounded rectangle with an optional border, for nine-slicing.
@@ -28,6 +29,7 @@ namespace Casino.Shared
         /// </summary>
         internal static Sprite RoundedBox(int radius, Color fill, Color border, int borderWidth = 0)
         {
+            radius = Mathf.Max(1, radius); // Never allocate a zero-size texture.
             var key = $"box:{radius}:{fill}:{border}:{borderWidth}";
             if (Cache.TryGetValue(key, out var cached))
             {
@@ -305,6 +307,8 @@ namespace Casino.Shared
 
             if (!System.IO.File.Exists(path))
             {
+                if (ReportedFiles.Add(path))
+                    Host.Warn("[Artwork] Missing image: " + path);
                 return null;
             }
 
@@ -323,6 +327,8 @@ namespace Casino.Shared
                 if (!texture.LoadImage(bytes))
                 {
                     Object.Destroy(texture);
+                    if (ReportedFiles.Add(path))
+                        Host.Warn("[Artwork] Could not decode image: " + path);
                     return null;
                 }
 
@@ -335,8 +341,10 @@ namespace Casino.Shared
                 Cache[key] = sprite;
                 return sprite;
             }
-            catch
+            catch (System.Exception ex)
             {
+                if (ReportedFiles.Add(path))
+                    Host.Warn("[Artwork] Could not load image " + path + ": " + ex.Message);
                 return null;
             }
         }

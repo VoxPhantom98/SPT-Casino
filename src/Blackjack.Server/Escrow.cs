@@ -144,7 +144,7 @@ public class EscrowStore : IEscrowStore
         {
             try
             {
-                _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_held, true));
+                _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_held, true) ?? throw new System.InvalidOperationException("Casino state serialization failed."));
             }
             catch (Exception ex)
             {

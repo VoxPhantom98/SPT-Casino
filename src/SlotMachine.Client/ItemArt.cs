@@ -240,7 +240,7 @@ namespace SlotMachine.Client
                     continue;
                 }
 
-                Task<Sprite> task;
+                Il2CppSystem.Threading.Tasks.Task<Sprite> task;
 
                 if (!TryRender(symbol, template, out task))
                 {
@@ -488,7 +488,7 @@ namespace SlotMachine.Client
         /// Returns false rather than throwing when the game is not in a state to do it,
         /// because "not yet" and "never" want different answers from the caller.
         /// </summary>
-        private static bool TryRender(string symbol, string template, out Task<Sprite> task)
+        private static bool TryRender(string symbol, string template, out Il2CppSystem.Threading.Tasks.Task<Sprite> task)
         {
             task = null;
 
@@ -619,7 +619,7 @@ namespace SlotMachine.Client
 
                     return cut.EncodeToPNG();
                 }
-                catch (UnityException)
+                catch (Il2CppInterop.Runtime.Il2CppException)
                 {
                     // Not readable. Through the GPU instead.
                 }

@@ -156,6 +156,8 @@ namespace Roulette.Client
             _font = font;
             _onBet = onBet;
             _onLift = onLift;
+            Targets.Clear();
+            Press.Reset();
             Stacks.Clear();
             Labels.Clear();
             ChipSizes.Clear();
@@ -487,13 +489,69 @@ namespace Roulette.Client
         /// The chip holder is a child of the cell rather than a separate layer, so a
         /// stack cannot drift away from the spot it belongs to.
         /// </summary>
+        private static readonly List<(RectTransform Cell, string Kind, int Selection)> Targets = new();
+        private static readonly TablePress Press = new();
+
+        internal static GameObject FindSpot(GameObject hit)
+        {
+            if (!RoulettePanel.IsOpen || hit == null) return null;
+            for (var t = hit.transform; t != null; t = t.parent)
+            {
+                for (int i = Targets.Count - 1; i >= 0; --i)
+                    if (Targets[i].Cell == t) return t.gameObject;
+            }
+            return null;
+        }
+
+        private static int HitIndex()
+        {
+            if (Targets.Count == 0 || Targets[0].Cell == null) return -1;
+            var canvas = Targets[0].Cell.GetComponentInParent<Canvas>();
+            if (canvas == null || !canvas.isActiveAndEnabled) return -1;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 point = Input.mousePosition;
+            // The small split, street and corner targets are drawn above the numbers.
+            for (int i = Targets.Count - 1; i >= 0; --i)
+            {
+                var rect = Targets[i].Cell;
+                if (rect != null && rect.gameObject.activeInHierarchy &&
+                    RectTransformUtility.RectangleContainsScreenPoint(rect, point, camera)) return i;
+            }
+            return -1;
+        }
+
+        internal static void ProcessInput()
+        {
+            if (!RoulettePanel.IsOpen || WheelView.IsSpinning || !Application.isFocused)
+            {
+                Press.Reset();
+                return;
+            }
+            var ld = Input.GetMouseButtonDown(0);
+            var rd = Input.GetMouseButtonDown(1);
+            var lu = Input.GetMouseButtonUp(0);
+            var ru = Input.GetMouseButtonUp(1);
+            if (!ld && !rd && !lu && !ru) return;
+            try
+            {
+                int hit = HitIndex();
+                var action = Press.Step(hit, ld, rd, lu, ru);
+                if (action == 0) return;
+                var spot = Targets[hit];
+                RouletteClientPlugin.Log.LogInfo($"[Roulette] {(action == 1 ? "Place" : "Lift")} {spot.Kind} {spot.Selection}");
+                if (action == 1) Bet(spot.Kind, spot.Selection);
+                else Lift(spot.Kind, spot.Selection);
+            }
+            catch (Exception ex)
+            {
+                Press.Reset();
+                RouletteClientPlugin.Log.LogError("[Roulette] Input failed: " + ex);
+                RoulettePanel.SetStatus("Check your chips before retrying. See the client log.");
+            }
+        }
         private static void Wire(RectTransform cell, string kind, int selection)
         {
-            // Not a Button: a Button only knows about the left mouse button, and the
-            // right one is how a chip comes back off.
-            var spot = cell.gameObject.AddComponent<ClothSpot>();
-            spot.Kind = kind;
-            spot.Selection = selection;
+            Targets.Add((cell, kind, selection));
 
             // As big as the box allows, up to a chip on a number. The line-bet targets
             // are 19-unit dots and are the exception: a chip straddling a join is the
@@ -534,10 +592,10 @@ namespace Roulette.Client
 
         private static RectTransform NewBox(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
 
@@ -548,7 +606,7 @@ namespace Roulette.Client
 
         private static TextMeshProUGUI NewText(Transform parent, string text, float size)
         {
-            var go = new GameObject("Label", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Label", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -606,35 +664,5 @@ namespace Roulette.Client
         internal IReadOnlyList<int> SixLines { get; }
     }
 
-    /// <summary>
-    /// A betting spot. Left click puts a chip on, right click takes one off.
-    ///
-    /// A plain <c>Button</c> cannot do this -- it raises <c>onClick</c> for the left
-    /// button only and never sees the right one at all.
-    /// </summary>
-    internal sealed class ClothSpot : MonoBehaviour, IPointerClickHandler
-    {
-        internal string Kind { get; set; }
-
-        internal int Selection { get; set; }
-
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            if (eventData == null)
-            {
-                return;
-            }
-
-            if (eventData.button == PointerEventData.InputButton.Right)
-            {
-                ClothView.Lift(Kind, Selection);
-                return;
-            }
-
-            if (eventData.button == PointerEventData.InputButton.Left)
-            {
-                ClothView.Bet(Kind, Selection);
-            }
-        }
-    }
 }
+

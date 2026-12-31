@@ -19,7 +19,7 @@ namespace Roulette.Client
 {
     internal static class RouletteClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
     }
@@ -29,7 +29,7 @@ namespace Poker.Client
 {
     internal static class PokerClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
 
@@ -45,7 +45,7 @@ namespace SlotMachine.Client
 {
     internal static class SlotClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
 
@@ -61,7 +61,7 @@ namespace HorseRacing.Client
 {
     internal static class RaceClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
 
@@ -86,7 +86,7 @@ namespace War.Client
     /// </summary>
     internal static class WarClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
 
@@ -102,7 +102,7 @@ namespace Blackjack.Client
 {
     internal static class BlackjackClientPlugin
     {
-        internal static BaseUnityPlugin Instance;
+        internal static Casino.Client.CasinoPlugin Instance;
 
         internal static ManualLogSource Log;
 

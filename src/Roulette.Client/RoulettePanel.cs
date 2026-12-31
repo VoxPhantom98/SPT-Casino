@@ -3,7 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -61,8 +63,6 @@ namespace Roulette.Client
         /// <summary>Money has moved and the running game has not been told. See ResyncStash.</summary>
         private static bool _syncOwed;
 
-        /// <summary>Whether the wheel has been sent off to be painted. See Prewarm.</summary>
-        private static bool _prewarmed;
         private static string _pocketSignature;
 
         /// <summary>What the next chip put down is worth. Chosen from the tray.</summary>
@@ -84,48 +84,6 @@ namespace Roulette.Client
             }
 
             Open();
-        }
-
-        /// <summary>
-        /// Paints the wheel before anyone asks for it.
-        ///
-        /// Called when the task-bar tab appears. The first open measured at 1489ms, of
-        /// which the wheel was 1274 -- two passes over a 1024-square texture at four
-        /// samples a pixel. None of that is Unity work, so it runs on a background
-        /// thread from the moment the menu is up, and by the time the tab is clicked
-        /// there is nothing left but an upload.
-        ///
-        /// The state call is what makes it possible: the wheel is drawn from the
-        /// server's pocket list, so the pockets have to be in hand first. It is the
-        /// same call Open makes, moved earlier, and it creates the same empty table.
-        /// </summary>
-        internal static void Prewarm()
-        {
-            if (_prewarmed)
-            {
-                return;
-            }
-
-            _prewarmed = true;
-
-            try
-            {
-                var pockets = RouletteApi.State()?["Table"]?["Pockets"] as JArray;
-
-                if (pockets == null)
-                {
-                    // The server may not be answering yet. Let the next tab install try.
-                    _prewarmed = false;
-                    return;
-                }
-
-                WheelView.Warm(Pockets(pockets));
-            }
-            catch (Exception ex)
-            {
-                _prewarmed = false;
-                RouletteClientPlugin.Log.LogWarning("[Roulette] could not pre-warm the wheel: " + ex.Message);
-            }
         }
 
         private static List<PocketInfo> Pockets(JArray pockets) =>
@@ -163,7 +121,7 @@ namespace Roulette.Client
                 FadeTo(1f, null);
 
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_root.GetComponent<RectTransform>());
 
                 var layout = clock.ElapsedMilliseconds;
 
@@ -782,7 +740,7 @@ namespace Roulette.Client
         {
             _font = BorrowFont();
 
-            var canvasObject = new GameObject(
+            var canvasObject = Casino.Shared.UnityObjects.Create(
                 RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
             var canvas = canvasObject.GetComponent<Canvas>();
@@ -948,7 +906,7 @@ namespace Roulette.Client
         private static KeyValuePair<string, Action> Action(string label, Action onClick) =>
             new KeyValuePair<string, Action>(label, onClick);
 
-        private static void SetStatus(string text)
+        internal static void SetStatus(string text)
         {
             if (_status != null)
             {
@@ -980,16 +938,16 @@ namespace Roulette.Client
 
         private static RectTransform NewBox(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             go.GetComponent<Image>().color = colour;
-            return (RectTransform)go.transform;
+            return go.GetComponent<RectTransform>();
         }
 
         private static TextMeshProUGUI NewText(
             string name, Transform parent, string text, float size, TextAlignmentOptions alignment)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -1051,3 +1009,4 @@ namespace Roulette.Client
         internal static long Chips;
     }
 }
+

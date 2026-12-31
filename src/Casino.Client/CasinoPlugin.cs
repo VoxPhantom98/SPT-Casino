@@ -1,4 +1,6 @@
-﻿using BepInEx;
+using Il2CppInterop.Runtime.Injection;
+using UnityEngine.EventSystems;
+using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -23,14 +25,37 @@ namespace Casino.Client
     /// are untouched by this merge, deliberately: they are the part that took longest
     /// to get right and the part where a mistake costs somebody roubles.
     /// </summary>
-    [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    public class CasinoPlugin : BaseUnityPlugin
+    [BepInPlugin(CasinoPlugin.PluginGuid, CasinoPlugin.PluginName, CasinoPlugin.PluginVersion)]
+    public sealed class CasinoLoader : BepInEx.Unity.IL2CPP.BasePlugin
+    {
+        public override void Load()
+        {
+            // Fika still discovers the plugin, but a batch host needs no UI or input hooks.
+            if (System.Array.Exists(System.Environment.GetCommandLineArgs(), arg =>
+                string.Equals(arg, "-batchmode", System.StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "-nographics", System.StringComparison.OrdinalIgnoreCase)))
+            {
+                Log.LogInfo("[Casino] Headless session detected. Skipping client UI.");
+                return;
+            }
+            CasinoPlugin.Log = Log;
+            CasinoPlugin.Config = Config;
+            ClassInjector.RegisterTypeInIl2Cpp<RouletteTabClick>(new RegisterTypeOptions {
+                Interfaces = new System.Type[] { typeof(IPointerClickHandler), typeof(IPointerEnterHandler), typeof(IPointerExitHandler) }
+            });
+            AddComponent<CasinoPlugin>();
+        }
+    }
+
+    public class CasinoPlugin : MonoBehaviour
     {
         public const string PluginGuid = "com.mybutthasarash.sptcasino";
         public const string PluginName = "SPT Casino";
-        public const string PluginVersion = "1.3.3";
+        public const string PluginVersion = "1.6.4";
 
         internal static ManualLogSource Log;
+        internal static ConfigFile Config;
+        public CasinoPlugin(System.IntPtr ptr) : base(ptr) {}
 
         /// <summary>
         /// The plugin itself, so code that is not a MonoBehaviour can start a coroutine
@@ -56,26 +81,26 @@ namespace Casino.Client
         private void Awake()
         {
             Instance = this;
-            Log = Logger;
+
 
             // Where the art is and where to log, for the shared drawing code.
             Casino.Shared.Host.Plugin = this;
-            Casino.Shared.Host.Log = Logger;
+            Casino.Shared.Host.Log = CasinoPlugin.Log;
 
             // The tables were written against their own plugins. One plugin now, so it
             // answers to all three names. See Shims.cs.
             Roulette.Client.RouletteClientPlugin.Instance = this;
-            Roulette.Client.RouletteClientPlugin.Log = Logger;
+            Roulette.Client.RouletteClientPlugin.Log = CasinoPlugin.Log;
             Poker.Client.PokerClientPlugin.Instance = this;
-            Poker.Client.PokerClientPlugin.Log = Logger;
+            Poker.Client.PokerClientPlugin.Log = CasinoPlugin.Log;
             Blackjack.Client.BlackjackClientPlugin.Instance = this;
-            Blackjack.Client.BlackjackClientPlugin.Log = Logger;
+            Blackjack.Client.BlackjackClientPlugin.Log = CasinoPlugin.Log;
             SlotMachine.Client.SlotClientPlugin.Instance = this;
-            SlotMachine.Client.SlotClientPlugin.Log = Logger;
+            SlotMachine.Client.SlotClientPlugin.Log = CasinoPlugin.Log;
             HorseRacing.Client.RaceClientPlugin.Instance = this;
-            HorseRacing.Client.RaceClientPlugin.Log = Logger;
+            HorseRacing.Client.RaceClientPlugin.Log = CasinoPlugin.Log;
             War.Client.WarClientPlugin.Instance = this;
-            War.Client.WarClientPlugin.Log = Logger;
+            War.Client.WarClientPlugin.Log = CasinoPlugin.Log;
 
             ShowTaskBarTab = Config.Bind(
                 "Menu",
@@ -194,7 +219,7 @@ namespace Casino.Client
 
             foreach (var mod in RetiredMods)
             {
-                if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(mod[0]))
+                if (BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(mod[0]))
                 {
                     found.Add(mod[1]);
                 }
@@ -218,8 +243,20 @@ namespace Casino.Client
                 + "anything the house owes you is read out of the old folder and paid anyway.");
         }
 
+        private void LateUpdate()
+        {
+            CasinoTab.CheckTabClick();
+            Roulette.Client.ClothView.ProcessInput();
+            CasinoTab.RefreshFeedback();
+        }
+
         private void Update()
         {
+            ExtraGamesPanel.RecoverDetachedCanvas();
+            if (Input.GetKeyDown(KeyCode.F8) && EFT.UI.PreloaderUI.Instantiated &&
+                EFT.UI.PreloaderUI.Instance?.MenuTaskBar?.gameObject.activeInHierarchy == true)
+                CasinoTab.Activate("F8");
+
             if (!CasinoEscape.Applied && Input.GetKeyDown(KeyCode.Escape) && CasinoLobby.Anything)
             {
                 CasinoEscape.Back();
@@ -235,3 +272,6 @@ namespace Casino.Client
         }
     }
 }
+
+
+

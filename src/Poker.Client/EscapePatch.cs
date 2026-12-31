@@ -49,7 +49,7 @@ namespace Poker.Client
 
         [HarmonyPrefix]
         [HarmonyPriority(Priority.First)]
-        private static void BeforeInput(List<ECommand> commands)
+        private static void BeforeInput(Il2CppSystem.Collections.Generic.List<ECommand> commands)
         {
             if (commands == null || !PokerPanel.IsOpen)
             {

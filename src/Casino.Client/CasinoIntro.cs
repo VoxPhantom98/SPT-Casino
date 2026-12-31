@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -137,7 +137,7 @@ namespace Casino.Client
         private static string Path()
         {
             var beside = System.IO.Path.GetDirectoryName(
-                CasinoPlugin.Instance?.Info?.Location ?? ".") ?? ".";
+                typeof(CasinoPlugin).Assembly.Location ?? ".") ?? ".";
 
             return System.IO.Path.Combine(beside, FileName);
         }
@@ -246,7 +246,7 @@ namespace Casino.Client
         {
             Close();
 
-            var canvasObject = new GameObject(
+            var canvasObject = Casino.Shared.UnityObjects.Create(
                 RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
             UnityEngine.Object.DontDestroyOnLoad(canvasObject);

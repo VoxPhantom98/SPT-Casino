@@ -20,7 +20,7 @@ namespace Casino.Shared
     /// </summary>
     internal static class Host
     {
-        internal static BaseUnityPlugin Plugin;
+        internal static Casino.Client.CasinoPlugin Plugin;
 
         internal static ManualLogSource Log;
 
@@ -30,7 +30,7 @@ namespace Casino.Shared
         /// caller already copes with that.
         /// </summary>
         internal static string AssetFolder =>
-            Path.GetDirectoryName(Plugin?.Info?.Location ?? ".") ?? ".";
+            Path.GetDirectoryName(typeof(Casino.Client.CasinoPlugin).Assembly.Location ?? ".") ?? ".";
 
         internal static void Warn(string message) => Log?.LogWarning(message);
 

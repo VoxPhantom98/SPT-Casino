@@ -3,7 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Newtonsoft.Json.Linq;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,11 +40,7 @@ namespace War.Client
         private static readonly Color Good = new Color(0.55f, 0.82f, 0.45f, 1f);
         private static readonly Color Bad = new Color(0.92f, 0.42f, 0.36f, 1f);
         private static readonly Color ChipTop = new Color(0.17f, 0.18f, 0.19f, 0.97f);
-        private static readonly Color ChipBottom = new Color(0.09f, 0.10f, 0.11f, 0.97f);
         private static readonly Color ChipEdge = new Color(0.30f, 0.28f, 0.24f, 1f);
-        private static readonly Color BrassTop = new Color(0.55f, 0.43f, 0.16f, 1f);
-        private static readonly Color BrassBottom = new Color(0.33f, 0.25f, 0.08f, 1f);
-        private static readonly Color BrassEdge = new Color(0.72f, 0.58f, 0.26f, 1f);
 
         // Where the cards sit on the cloth, from the centre of their row. A hand that is
         // only the first two cards sits dead centre; a war moves the first card left to
@@ -171,7 +169,7 @@ namespace War.Client
 
                 // A canvas built this frame has had no layout pass yet. See Blackjack.
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)_root.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_root.GetComponent<RectTransform>());
 
                 _busy = false;
                 RefreshBalances();
@@ -597,7 +595,7 @@ namespace War.Client
             RectTransform row, string code, float x, float scale, string key, bool animate, ref int sequence, ref float finish)
         {
             var card = CardView.BuildSlotted(row, code, _font, scale);
-            var slot = (RectTransform)card.transform.parent;
+            var slot = card.transform.parent.GetComponent<RectTransform>();
             slot.anchorMin = slot.anchorMax = new Vector2(0.5f, 0.5f);
             slot.pivot = new Vector2(0.5f, 0.5f);
             slot.anchoredPosition = new Vector2(x, 0f);
@@ -962,7 +960,7 @@ namespace War.Client
         {
             _font = BorrowFont();
 
-            var canvasObject = new GameObject(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvasObject = Casino.Shared.UnityObjects.Create(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
@@ -1014,7 +1012,7 @@ namespace War.Client
                 var table = NewImage("Table", root, Color.white);
                 table.sprite = photo;
                 table.preserveAspect = true;
-                felt = (RectTransform)table.transform;
+                felt = table.GetComponent<RectTransform>();
                 SetSize(felt, tableWidth, tableHeight);
                 inset = new Vector4(0.084f, 0.146f, 0.079f, 0.187f);
             }
@@ -1113,9 +1111,9 @@ namespace War.Client
         /// <summary>An empty rect at a point, for cards to be placed relative to.</summary>
         private static RectTransform Holder(string name, RectTransform parent, Vector2 anchor, Vector2 position)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = anchor;
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = position;
@@ -1184,10 +1182,10 @@ namespace War.Client
             SetSize(betRow, 930f, 46f);
 
             SetSize(Label(betRow, "BET", 20f, Faint, TextAlignmentOptions.Right).rectTransform, 56f, 32f);
-            _anteInput = MoneyInput(betRow, 300f, _ante, OnAnteTyped);
+            _anteInput = MoneyInput(betRow, 300f, _ante, (System.Action<string>)OnAnteTyped);
 
             SetSize(Label(betRow, "TIE BET", 20f, Faint, TextAlignmentOptions.Right).rectTransform, 110f, 32f);
-            _tieInput = MoneyInput(betRow, 260f, _tie, OnTieTyped);
+            _tieInput = MoneyInput(betRow, 260f, _tie, (System.Action<string>)OnTieTyped);
 
             SetSize(Label(betRow, "optional", 16f, Faint, TextAlignmentOptions.Left).rectTransform, 110f, 32f);
         }
@@ -1203,9 +1201,9 @@ namespace War.Client
                 8, new Color(0.05f, 0.05f, 0.06f, 1f), new Color(0.11f, 0.11f, 0.12f, 1f), ChipEdge);
             SetSize(frame, width, 44f);
 
-            var viewport = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+            var viewport = Casino.Shared.UnityObjects.Create("TextArea", typeof(RectTransform), typeof(RectMask2D));
             viewport.transform.SetParent(frame, false);
-            var viewportRect = (RectTransform)viewport.transform;
+            var viewportRect = viewport.GetComponent<RectTransform>();
             Stretch(viewportRect);
             viewportRect.offsetMin = new Vector2(10f, 5f);
             viewportRect.offsetMax = new Vector2(-10f, -5f);
@@ -1220,7 +1218,7 @@ namespace War.Client
             input.fontAsset = _font;
             input.pointSize = 22f;
             input.contentType = TMP_InputField.ContentType.Standard;
-            input.onValidateInput = MoneyField.DigitsOnly;
+            input.onValidateInput = (System.Func<string,int,char,char>)MoneyField.DigitsOnly;
             MoneyField.MakeCaretVisible(input, Gold);
             input.characterLimit = 19;
             input.restoreOriginalTextOnEscape = true;
@@ -1345,7 +1343,7 @@ namespace War.Client
             Tile(Get("TieBetsWon").ToString("N0"), "tie bets won", Gold);
             Tile($"{Get("CurrentStreak"):N0} / {Get("BestStreak"):N0}", "streak / best", Ink);
 
-            if (!(stats["ByCurrency"] is JObject byCurrency) || !byCurrency.HasValues)
+            if (!(stats["ByCurrency"] is JObject byCurrency) || byCurrency.Count == 0)
             {
                 return;
             }
@@ -1455,36 +1453,12 @@ namespace War.Client
                 return;
             }
 
-            var top = primary ? BrassTop : ChipTop;
-            var bottom = primary ? BrassBottom : ChipBottom;
-            var edge = primary ? BrassEdge : ChipEdge;
-
-            var normal = Textures.ButtonFace(8, top, bottom, edge);
-            var hover = Textures.ButtonFace(8, Lift(top, 0.09f), Lift(bottom, 0.07f), Gold);
-            var pressed = Textures.ButtonFace(8, Lift(bottom, 0.02f), Lift(bottom, -0.02f), Gold);
-
-            image.sprite = normal;
-            image.type = Image.Type.Sliced;
-
-            button.transition = Selectable.Transition.SpriteSwap;
-            button.spriteState = new SpriteState
-            {
-                highlightedSprite = hover,
-                pressedSprite = pressed,
-                selectedSprite = normal,
-                disabledSprite = normal,
-            };
+            Hover.CasinoButton(image, primary);
         }
-
-        private static Color Lift(Color colour, float amount) => new Color(
-            Mathf.Clamp01(colour.r + amount),
-            Mathf.Clamp01(colour.g + amount),
-            Mathf.Clamp01(colour.b + amount),
-            colour.a);
 
         private static TextMeshProUGUI Label(Transform parent, string text, float size, Color colour, TextAlignmentOptions align)
         {
-            var go = new GameObject("Label", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Label", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var label = go.AddComponent<TextMeshProUGUI>();
@@ -1504,7 +1478,7 @@ namespace War.Client
 
         private static Image NewImage(string name, Transform parent, Color colour)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             go.transform.SetParent(parent, false);
             var image = go.GetComponent<Image>();
             image.color = colour;
@@ -1525,12 +1499,12 @@ namespace War.Client
                 image.color = fill;
             }
 
-            return (RectTransform)image.transform;
+            return image.GetComponent<RectTransform>();
         }
 
         private static RectTransform NewRow(string name, Transform parent, float spacing)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var layout = go.AddComponent<HorizontalLayoutGroup>();
@@ -1541,7 +1515,7 @@ namespace War.Client
             layout.childControlWidth = false;
             layout.childControlHeight = false;
 
-            return (RectTransform)go.transform;
+            return go.GetComponent<RectTransform>();
         }
 
         /// <summary>A size both a layout group and a bare RectTransform respect. See Blackjack.</summary>
@@ -1648,7 +1622,7 @@ namespace War.Client
 
             WarClientPlugin.Log?.LogWarning("[War] no EventSystem in the scene; adding one.");
 
-            var go = new GameObject(
+            var go = Casino.Shared.UnityObjects.Create(
                 "WarEventSystem",
                 typeof(UnityEngine.EventSystems.EventSystem),
                 typeof(UnityEngine.EventSystems.StandaloneInputModule));
@@ -1677,3 +1651,4 @@ namespace War.Client
         }
     }
 }
+

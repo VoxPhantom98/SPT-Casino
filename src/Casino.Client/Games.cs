@@ -104,6 +104,10 @@ namespace Casino.Client
                 () => War.Client.WarPanel.IsOpen,
                 War.Client.WarPanel.Open,
                 War.Client.WarPanel.Close),
+            new Table("CRAPS", "tile-craps.png", 'D', "Set a point. Beat the seven.",
+                () => ExtraGamesPanel.CrapsOpen, ExtraGamesPanel.OpenCraps, ExtraGamesPanel.Close),
+            new Table("FORTUNE WHEEL", "tile-fortune.png", 'U', "Spin for up to 1,000x.",
+                () => ExtraGamesPanel.WheelOpen, ExtraGamesPanel.OpenWheel, ExtraGamesPanel.Close),
         };
 
         /// <summary>The table the player is at, or null if they are in the lobby.</summary>
@@ -179,3 +183,4 @@ namespace Casino.Client
         }
     }
 }
+

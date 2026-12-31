@@ -1,6 +1,8 @@
-﻿using System;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using System;
+using Casino.Json;
+using JObject = System.Text.Json.Nodes.JsonObject;
+using JArray = System.Text.Json.Nodes.JsonArray;
+using SPTushonka.Common.Http;
 
 namespace Blackjack.Client
 {
@@ -63,7 +65,7 @@ namespace Blackjack.Client
                     return null;
                 }
 
-                return JObject.Parse(body);
+                return System.Text.Json.Nodes.JsonNode.Parse(body)?.AsObject();
             }
             catch (Exception ex)
             {

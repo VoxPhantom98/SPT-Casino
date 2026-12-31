@@ -784,8 +784,8 @@ namespace HorseRacing.Client
 
         private static RectTransform New(string name, Transform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
+            var go = Casino.Shared.UnityObjects.Create(name, typeof(RectTransform));
+            var rect = go.GetComponent<RectTransform>();
             rect.SetParent(parent, false);
 
             return rect;

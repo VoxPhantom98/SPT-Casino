@@ -53,7 +53,7 @@ public class StatsStore : IStatsStore
 
         try
         {
-            _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_stats, true));
+            _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_stats, true) ?? throw new System.InvalidOperationException("Casino state serialization failed."));
             Writable = true;
         }
         catch (Exception ex)
@@ -86,7 +86,7 @@ public class StatsStore : IStatsStore
         {
             try
             {
-                _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_stats, true));
+                _fileUtil.WriteFile(_path, _jsonUtil.Serialize(_stats, true) ?? throw new System.InvalidOperationException("Casino state serialization failed."));
             }
             catch (Exception ex)
             {

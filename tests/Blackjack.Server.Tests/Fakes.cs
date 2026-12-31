@@ -1,4 +1,4 @@
-﻿using Blackjack.Server;
+using Blackjack.Server;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.ItemEvent;
 

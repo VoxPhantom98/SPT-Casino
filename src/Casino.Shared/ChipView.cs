@@ -178,7 +178,7 @@ namespace Casino.Shared
             // stack of overlapping discs and a five-figure number fight for the same
             // horizontal space and the eye has to work out which belongs to which.
             // Stacked, the number reads as a caption on the pile it describes.
-            var go = new GameObject("Chips", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Chips", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var column = go.AddComponent<VerticalLayoutGroup>();
@@ -189,7 +189,7 @@ namespace Casino.Shared
             column.childControlWidth = false;
             column.childControlHeight = false;
 
-            var stack = new GameObject("Stack", typeof(RectTransform));
+            var stack = Casino.Shared.UnityObjects.Create("Stack", typeof(RectTransform));
             stack.transform.SetParent(go.transform, false);
 
             var row = stack.AddComponent<HorizontalLayoutGroup>();
@@ -213,12 +213,12 @@ namespace Casino.Shared
 
                 for (var i = 0; i < entry.Value && drawn < maxChips; i++, drawn++)
                 {
-                    var chip = new GameObject(
+                    var chip = Casino.Shared.UnityObjects.Create(
                         "Chip_" + entry.Key.File,
                         typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
 
                     chip.transform.SetParent(stack.transform, false);
-                    ((RectTransform)chip.transform).sizeDelta = new Vector2(size, size);
+                    (chip.GetComponent<RectTransform>()).sizeDelta = new Vector2(size, size);
 
                     var image = chip.GetComponent<Image>();
                     image.sprite = sprite;
@@ -232,7 +232,7 @@ namespace Casino.Shared
                 }
             }
 
-            var label = new GameObject("Amount", typeof(RectTransform));
+            var label = Casino.Shared.UnityObjects.Create("Amount", typeof(RectTransform));
             label.transform.SetParent(go.transform, false);
 
             var text = label.AddComponent<TextMeshProUGUI>();
@@ -254,10 +254,10 @@ namespace Casino.Shared
             var labelHeight = size * 0.66f;
             var stackWidth = StackWidth(drawn, size);
 
-            ((RectTransform)stack.transform).sizeDelta = new Vector2(stackWidth, size);
-            ((RectTransform)label.transform).sizeDelta = new Vector2(Mathf.Max(stackWidth, size * 4.4f), labelHeight);
+            (stack.GetComponent<RectTransform>()).sizeDelta = new Vector2(stackWidth, size);
+            (label.GetComponent<RectTransform>()).sizeDelta = new Vector2(Mathf.Max(stackWidth, size * 4.4f), labelHeight);
 
-            ((RectTransform)go.transform).sizeDelta = new Vector2(
+            (go.GetComponent<RectTransform>()).sizeDelta = new Vector2(
                 Mathf.Max(stackWidth, size * 4.4f),
                 size + column.spacing + labelHeight);
 
@@ -291,10 +291,10 @@ namespace Casino.Shared
         internal static GameObject BuildOnCloth(
             Transform parent, int amount, TMP_FontAsset font, float size)
         {
-            var go = new GameObject("Bet", typeof(RectTransform));
+            var go = Casino.Shared.UnityObjects.Create("Bet", typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
-            var rect = (RectTransform)go.transform;
+            var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(size, size);
@@ -322,10 +322,10 @@ namespace Casino.Shared
             // stacking more only costs draw calls.
             for (var i = pile.Count - 1; i >= 0; i--)
             {
-                var chip = new GameObject("Chip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                var chip = Casino.Shared.UnityObjects.Create("Chip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 chip.transform.SetParent(rect, false);
 
-                var chipRect = (RectTransform)chip.transform;
+                var chipRect = chip.GetComponent<RectTransform>();
                 chipRect.anchorMin = chipRect.anchorMax = new Vector2(0.5f, 0.5f);
                 chipRect.pivot = new Vector2(0.5f, 0.5f);
                 chipRect.sizeDelta = new Vector2(size, size);

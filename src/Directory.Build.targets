@@ -1,0 +1,8 @@
+<Project>
+  <ItemGroup Condition="'$(SPT5_DIR)' != '' and $(MSBuildProjectName.EndsWith('.Server'))">
+    <PackageReference Remove="SPTarkov.Common;SPTarkov.DI;SPTarkov.Server.Core"/>
+    <FrameworkReference Condition="'$(UsingMicrosoftNETSdkWeb)' != 'true'" Include="Microsoft.AspNetCore.App"/>
+    <Reference Include="$(SPT5_DIR)/SPT_Runtime/SPT*.dll;$(SPT5_DIR)/SPT_Runtime/SemanticVersioning.dll;$(SPT5_DIR)/SPT_Runtime/Spectre*.dll" Private="false"/>
+  </ItemGroup>
+</Project>
+
