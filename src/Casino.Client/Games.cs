@@ -106,7 +106,7 @@ namespace Casino.Client
                 War.Client.WarPanel.Close),
             new Table("CRAPS", "tile-craps.png", 'D', "Set a point. Beat the seven.",
                 () => ExtraGamesPanel.CrapsOpen, ExtraGamesPanel.OpenCraps, ExtraGamesPanel.Close),
-            new Table("FORTUNE WHEEL", "tile-fortune.png", 'U', "Spin for up to 1,000x.",
+            new Table("FORTUNE WHEEL", "tile-fortune.png", 'U', "Spin for up to 20x. 95% return.",
                 () => ExtraGamesPanel.WheelOpen, ExtraGamesPanel.OpenWheel, ExtraGamesPanel.Close),
         };
 

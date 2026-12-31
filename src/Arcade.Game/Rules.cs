@@ -47,10 +47,13 @@ public static class Craps
 public static class FortuneWheel
 {
     // Twice the multiplier. Integer arithmetic avoids floating point payout drift.
-    public const string DistributionId = "custom-jackpots-1210-v1";
+    public const string DistributionId = "balanced-wheel-95-v1";
     public static readonly int[] Weights = [44, 16, 20, 10, 4, 3, 1, 1, 1];
-    public static readonly int[] TwiceMultipliers = [0, 1, 2, 3, 4, 6, 100, 200, 2000];
+    public static readonly int[] TwiceMultipliers = [0, 1, 2, 3, 4, 6, 10, 20, 40];
     public const int Spaces = 100;
+    public static int MaximumWager(bool roubles) => roubles ? 100_000 : 500;
+    public static bool AllowsWager(bool roubles, long stake) =>
+        stake >= (roubles ? 5_000 : 50) && stake <= MaximumWager(roubles) && stake % 2 == 0;
     public static double ReturnToPlayer => Weights.Zip(TwiceMultipliers, (w, m) => w * m).Sum() / 200d;
     public static int TwiceMultiplierAt(int sector)
     {

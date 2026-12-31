@@ -122,7 +122,7 @@ internal static partial class ExtraGamesPanel
                 _status.text = _game == "craps" ? "READY TO ROLL." : "Place a wager to begin.";
                 Render();
                 if (_game == "craps" && !_physicalSupported) _status.text = "Install the matching 1.5.6 Extra Games server extension for uncapped craps.";
-                if (_game == "wheel" && !_wheelRulesMatched) _status.text = "Install the matching 1.6.4 Extra Games server extension for the new wheel odds.";
+                if (_game == "wheel" && !_wheelRulesMatched) _status.text = "Install the matching 1.6.5 Extra Games server extension for the new wheel odds.";
             }
             return response;
         }
@@ -136,7 +136,7 @@ internal static partial class ExtraGamesPanel
     private static void Play()
     {
         if (_busy || !_artworkReady) return;
-        if (_game == "wheel" && !_wheelRulesMatched) { _status.text = "Install the matching 1.6.4 Extra Games server extension before spinning."; return; }
+        if (_game == "wheel" && !_wheelRulesMatched) { _status.text = "Install the matching 1.6.5 Extra Games server extension before spinning."; return; }
         if (_game == "craps" && !_physicalSupported) { _status.text = "Install the matching 1.5.6 Extra Games server extension before rolling."; return; }
         _busy = true; Refresh();
         // Busy is set before the request. The server also checks the table revision.

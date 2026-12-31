@@ -70,7 +70,7 @@ internal static partial class ExtraGamesPanel
         MoneyField.MakeCaretVisible(_wager, Gold);
         _allIn = Control("MaxBet", "MAX BET", betting, 151, -30, 126, FillWheelMaximum);
         _balance = Label("Balance", "", 400, -296, 21, 520, 30);
-        LocalLabel("Limits", _root.transform, "Even wagers  |  RUB 5,000-50,000  |  USD / EUR 50-500", 400, -329, 14, 550, 25, Faint);
+        LocalLabel("Limits", _root.transform, "Even wagers  |  RUB 5,000-100,000  |  USD / EUR 50-500", 400, -329, 14, 550, 25, Faint);
         _play = Control("Play", "SPIN", _root.transform, 400, -380, 260, Play, true);
         Control("Refresh", "REFRESH", _root.transform, 285, -454, 160, () => { if (!_busy) Fetch("state"); });
         _leave = Control("Leave", "LEAVE TABLE", _root.transform, 485, -454, 220, () => { if (!_busy) { Close(); CasinoLobby.Show(true); } });

@@ -21,16 +21,16 @@ for (int a = 1; a <= 6; a++) for (int b = 1; b <= 6; b++)
 Check(wins == 8 && losses == 4 && points == 24, "Come-out distribution");
 Check(Craps.Resolve(6, 5, 6).Outcome == "Point", "11 must not lose after point");
 var sectors = Enumerable.Range(0, 100).ToArray();
-Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) == 2000) == 1, "Single jackpot");
+Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) == 40) == 1, "Single jackpot");
 Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) == 0) == 44, "44 zeroes");
 Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) == 1) == 16, "16 half returns");
 Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) > 2) == 20, "20 percent profitable spins");
 Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) == 2) == 20, "20 percent stake returned");
 Check(sectors.Count(s => FortuneWheel.TwiceMultiplierAt(s) < 2) == 60, "60 percent losing spins");
-Check(Math.Abs(FortuneWheel.ReturnToPlayer - 12.1) < 1e-12, "Exact custom jackpot theoretical RTP");
-Check(sectors.Sum(s => FortuneWheel.Payout(5000, s)) == 6050000, "Exact total payout over wheel");
-Check(FortuneWheel.Weights.SequenceEqual(new[] { 44, 16, 20, 10, 4, 3, 1, 1, 1 }) && FortuneWheel.TwiceMultipliers.SequenceEqual(new[] { 0, 1, 2, 3, 4, 6, 100, 200, 2000 }), "Exact requested counts and prizes");
-Check(FortuneWheel.Payout(50000, sectors.Single(s => FortuneWheel.TwiceMultiplierAt(s) == 2000)) == 50000000, "Maximum wager jackpot pays fifty million");
+Check(Math.Abs(FortuneWheel.ReturnToPlayer - 0.95) < 1e-12, "Exact balanced theoretical RTP");
+Check(sectors.Sum(s => FortuneWheel.Payout(5000, s)) == 475000, "Exact total payout over wheel");
+Check(FortuneWheel.Weights.SequenceEqual(new[] { 44, 16, 20, 10, 4, 3, 1, 1, 1 }) && FortuneWheel.TwiceMultipliers.SequenceEqual(new[] { 0, 1, 2, 3, 4, 6, 10, 20, 40 }), "Exact requested counts and prizes");
+Check(FortuneWheel.Payout(100000, sectors.Single(s => FortuneWheel.TwiceMultiplierAt(s) == 40)) == 2000000, "Maximum wager jackpot pays two million");
 try { FortuneWheel.Payout(5001, 0); throw new Exception("Odd wager accepted"); } catch (ArgumentOutOfRangeException) { checks++; }
 
 var dir = Path.Combine(Path.GetTempPath(), "casino-extra-tests-" + Guid.NewGuid().ToString("N"));
@@ -47,6 +47,13 @@ var wheelOverflowBank = new BankFake { Balance = int.MaxValue - 100 };
 var wheelOverflowService = new ArcadeService(wheelOverflowBank, new ProfilesFake(), ArcadeStore.ForTest(Path.Combine(dir, "wheel-overflow.json")), new RandomFake());
 var wheelOverflow = await wheelOverflowService.Handle(new ArcadeRequest { Action = "bet", Game = "wheel", Stake = 5000, WheelDistributionId = FortuneWheel.DistributionId }, id, output);
 Check(!wheelOverflow.Ok && wheelOverflowBank.Debits == 0 && wheelOverflow.State.Revision == 0, "Oversized jackpot balance rejected before debit or ledger change");
+Check(FortuneWheel.AllowsWager(true, 100000) && !FortuneWheel.AllowsWager(true, 100002), "Wheel RUB limit is 100000");
+Check(FortuneWheel.AllowsWager(false, 500) && !FortuneWheel.AllowsWager(false, 502), "Dollar and euro limits stay 500");
+var capBank = new BankFake(); var capRandom = new RandomFake(); capRandom.Values.Enqueue(jackpotSector());
+int jackpotSector() => sectors.Single(s => FortuneWheel.TwiceMultiplierAt(s) == 40);
+var capService = new ArcadeService(capBank, new ProfilesFake(), ArcadeStore.ForTest(Path.Combine(dir, "wheel-cap.json")), capRandom);
+var capWin = await capService.Handle(new ArcadeRequest { Action = "bet", Game = "wheel", Stake = 100000, WheelDistributionId = FortuneWheel.DistributionId }, id, output);
+Check(capWin.Ok && capWin.State.Paid == 2000000 && capBank.Balance == 2900000, "100000 RUB wager accepted and jackpot credited exactly once");
 var before = bank.Balance;
 Check(!(await Send("bet", stake: 1)).Ok && bank.Balance == before, "Minimum bet validation");
 Check(!(await Send("bet", wallet: "999")).Ok && bank.Balance == before, "Numeric enum refusal");
@@ -67,10 +74,10 @@ random.Values.Enqueue(1); random.Values.Enqueue(3); // 2 + 4 = point hit
 var won = await Send("roll", revision: 2);
 Check(won.State.Paid == 17500 && bank.Balance == before + 12500 && bank.Debits == 1, "Winning point returns stake plus 2.5x profit once");
 Check(!(await Send("roll", revision: 2)).Ok && bank.Credits == 1, "No replay payout");
-int jackpot = sectors.Single(s => FortuneWheel.TwiceMultiplierAt(s) == 2000);
+int jackpot = sectors.Single(s => FortuneWheel.TwiceMultiplierAt(s) == 40);
 random.Values.Enqueue(jackpot);
 var spin = await Send("bet", "wheel", 3);
-Check(spin.State.Paid == 5000000 && bank.Balance == before + 5007500, "1000x jackpot accounting");
+Check(spin.State.Paid == 100000 && bank.Balance == before + 107500, "20x jackpot accounting");
 var stale = await Send("bet", "wheel", 3);
 Check(!stale.Ok && bank.Debits == 2, "Duplicate spin refusal");
 // Two requests with the same revision cannot debit twice.
@@ -178,7 +185,7 @@ foreach (long balance in new long[] { 0, 1000000, 600000000, 1000000000, int.Max
     Check(maximum >= 0 && maximum % 2 == 0 && maximum * 7 / 2 <= int.MaxValue
         && balance + maximum * 5 / 2 <= int.MaxValue, "Uncapped wager arithmetic stays within the existing bank representation");
 }
-Check(!(await Physical("bet", 14, game: "wheel", stake: 50002)).Ok, "Wheel limits remain unchanged");
+Check(!(await Physical("bet", 14, game: "wheel", stake: 100002)).Ok, "Wheel refuses wagers above 100000 RUB");
 var oldClientBank = new BankFake();
 var oldClientService = new ArcadeService(oldClientBank, new ProfilesFake(), ArcadeStore.ForTest(Path.Combine(dir, "old-wheel-client.json")), new RandomFake());
 var refusedOld = await oldClientService.Handle(new ArcadeRequest { Action = "bet", Game = "wheel", Stake = 5000 }, id, output);
@@ -186,7 +193,7 @@ Check(!refusedOld.Ok && oldClientBank.Debits == 0 && refusedOld.State.Revision =
 var wrongClient = await oldClientService.Handle(new ArcadeRequest { Action = "bet", Game = "wheel", Stake = 5000, WheelDistributionId = "old-90-percent" }, id, output);
 Check(!wrongClient.Ok && oldClientBank.Debits == 0, "Mismatched wheel rules cannot debit");
 Check(spin.State.WheelDistributionId == FortuneWheel.DistributionId && spin.WheelDistributionId == FortuneWheel.DistributionId, "Wheel seats and replies identify their distribution");
-Console.WriteLine($"PASS {checks} checks: custom jackpot wheel, payouts, currencies, saved stats, version compatibility and replay protection.");
+Console.WriteLine($"PASS {checks} checks: balanced wheel, payouts, currencies, saved stats, version compatibility and replay protection.");
 
 class RandomFake : IArcadeRandom
 {

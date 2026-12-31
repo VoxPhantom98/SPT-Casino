@@ -28,6 +28,6 @@ foreach (int twice in FortuneWheel.TwiceMultipliers)
 }
 if (FortuneWheelPresentation.ResultTitle(1) != "HALF RETURN" || FortuneWheelPresentation.ResultTitle(2) != "STAKE RETURNED")
     throw new Exception("Non-profitable outcomes are labeled as wins");
-if (FortuneWheelPresentation.ResultTitle(2000) != "JACKPOT" || Math.Abs(FortuneWheel.ReturnToPlayer - 12.1) > 1e-12)
+if (FortuneWheelPresentation.ResultTitle(40) != "JACKPOT" || Math.Abs(FortuneWheel.ReturnToPlayer - 0.95) > 1e-12)
     throw new Exception("Jackpot or return rate changed");
-Console.WriteLine("PASS: all 100 landing positions, smooth monotone spin, nine distinct payout tiers, accurate legend and 1210% RTP.");
+Console.WriteLine("PASS: all 100 landing positions, smooth monotone spin, nine distinct payout tiers, accurate legend and 95% RTP.");

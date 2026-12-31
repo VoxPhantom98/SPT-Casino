@@ -26,7 +26,7 @@ internal static partial class ExtraGamesPanel
 
     private static string ShortWallet(string wallet) => wallet switch { "Roubles" => "RUB", "Dollars" => "USD", "Euros" => "EUR", _ => wallet };
     private static int Minimum() => _game == "craps" ? 2 : _wallet == "Roubles" ? 5000 : 50;
-    private static long Maximum() => _game == "craps" ? Casino.Arcade.ArcadeWagers.MaximumCrapsWager(Balance()) : _wallet == "Roubles" ? 50000 : 500;
+    private static long Maximum() => _game == "craps" ? Casino.Arcade.ArcadeWagers.MaximumCrapsWager(Balance()) : Casino.Arcade.FortuneWheel.MaximumWager(_wallet == "Roubles");
     private static long Balance() => _balances?[_wallet]?.GetValue<long>() ?? 0;
     private static long WagerAmount() => long.TryParse(new string((_wager?.text ?? "").Where(char.IsDigit).ToArray()), out var amount) ? amount : 0;
     private static bool CanEditBet => ExtraGameCurrency.CanChoose(_game, S(_state, "Game"), S(_state, "Phase"), L(_state, "Stake"), _busy, _showingStats);

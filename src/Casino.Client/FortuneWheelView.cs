@@ -39,7 +39,7 @@ internal sealed class FortuneWheelView
             text.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(radians) * 348, Mathf.Cos(radians) * 348);
             text.rectTransform.sizeDelta = new Vector2(40, 20); text.rectTransform.localEulerAngles = new Vector3(0, 0, -angle);
             text.enableAutoSizing = true; text.fontSizeMin = 8; text.fontSizeMax = 13;
-            text.color = twice == 2000 ? new Color(.12f, .10f, .06f) : new Color(.94f, .92f, .85f);
+            text.color = twice == 40 ? new Color(.12f, .10f, .06f) : new Color(.94f, .92f, .85f);
         }
         if (_hub == null) _hub = Hub();
         var hub = Picture("Hub", frame, 0, 0, 184, _hub);

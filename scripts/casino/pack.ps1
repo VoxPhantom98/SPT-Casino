@@ -10,7 +10,7 @@ if (!$SPTPath -or !(Test-Path -LiteralPath (Join-Path $SPTPath 'SPT_Runtime/SPTa
 }
 $env:SPT5_DIR = [IO.Path]::GetFullPath($SPTPath)
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$version = '1.6.4'
+$version = '1.6.5'
 $tables = @('Blackjack', 'Poker', 'Roulette', 'SlotMachine', 'HorseRacing', 'War')
 $projects = @('Casino.Client', 'Casino.Server') + ($tables | ForEach-Object { "$_`.Server" }) + @('Arcade.Server')
 foreach ($project in $projects) {

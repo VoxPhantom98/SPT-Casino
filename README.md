@@ -11,7 +11,7 @@ A casino for **SPT 5.0.x**. One CASINO tab opens a lobby with eight tables.
 | **Horse Racing** | Eight runners over three distances. Win, place, show, exacta and quinella bets. Roubles, dollars or euros. |
 | **Casino War** | High card wins; on a tie, go to war or surrender. Optional tie bet, AUTO and SPEED. |
 | **Craps** | Physical dice on a distressed felt tray. Set a point and hit it before a seven. ALL IN and saved statistics. |
-| **Fortune Wheel** | A large color-coded wheel with prizes up to 1,000x, a clickable center and spin sound. |
+| **Fortune Wheel** | A large color-coded wheel with prizes up to 20x, a clickable center and spin sound. |
 
 Wagers use currency from your **stash**, not your equipped gear. Winnings return to
 the stash, or arrive by message when the stash cannot hold them. There is no separate
@@ -20,12 +20,12 @@ chip balance to cash out.
 The original tables retain their rules. Roulette has a 2.70% house edge, Slots returns
 92.51%, and Horse Racing has a 6% house edge. The new tables use custom payouts:
 a craps point win returns 3.5x including the stake, and the Fortune Wheel's theoretical
-return is 1,210%. See the [1.6.4 changelog](releases/casino/CHANGELOG-1.6.4.md) for
-the complete wheel distribution and craps rules.
+return is 95%. See the [1.6.5 changelog](releases/casino/CHANGELOG-1.6.5.md) for
+the wheel distribution and wager limits. Craps rules are in the [1.6.4 changelog](releases/casino/CHANGELOG-1.6.4.md).
 
 ## Installing
 
-Download **SPT_CasinoV1.6.4.zip** from [Releases](https://github.com/VoxPhantom98/SPT-Casino/releases/latest).
+Download **SPT_CasinoV1.6.5.zip** from [Releases](https://github.com/VoxPhantom98/SPT-Casino/releases/latest).
 Close the game and stop the server, then extract into your SPT folder and overwrite
 the mod files. Keep your existing casino configuration and `data` folder.
 
@@ -79,7 +79,7 @@ Use the existing casino packaging entry point:
 ```
 
 The script builds the client and every server assembly, checks the artwork and
-settings, and writes `releases/casino/SPT_CasinoV1.6.4.zip`. ZIPs are attached to
+settings, and writes `releases/casino/SPT_CasinoV1.6.5.zip`. ZIPs are attached to
 GitHub releases and are not committed to the repository.
 
 To run the new table checks:

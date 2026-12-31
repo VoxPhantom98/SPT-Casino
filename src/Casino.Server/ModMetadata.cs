@@ -37,7 +37,7 @@ public record ModMetadata : IModMetadata
 
     public List<string>? Contributors { get; init; } = ["VoxPhantom98"];
 
-    public SemanticVersioning.Version Version { get; init; } = new("1.6.4");
+    public SemanticVersioning.Version Version { get; init; } = new("1.6.5");
 
     /// <summary>
     /// Targets the SPT 5.0.x series of

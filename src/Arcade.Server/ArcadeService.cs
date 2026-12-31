@@ -113,7 +113,7 @@ public class ArcadeService(IBank bank, IProfileGateway profiles, ArcadeStore sto
         if (request.Revision != seat.Revision) return ArcadeReply.Fail("Table changed. Refresh before playing again.", seat);
         if (request.Game is not ("craps" or "wheel")) return ArcadeReply.Fail("Unknown table.", seat);
         if (request.Game == "wheel" && request.WheelDistributionId != FortuneWheel.DistributionId)
-            return ArcadeReply.Fail("Update the Casino client to 1.6.4 before spinning the new wheel.", seat);
+            return ArcadeReply.Fail("Update the Casino client to 1.6.5 before spinning the new wheel.", seat);
         bool continuing = request.Action == "roll";
         if (continuing && (seat.Phase != "Point" || request.Game != "craps"))
             return ArcadeReply.Fail("There is no point to roll for.", seat);
@@ -138,7 +138,7 @@ public class ArcadeService(IBank bank, IProfileGateway profiles, ArcadeStore sto
                 if (request.Stake > ArcadeWagers.MaximumCrapsWager(balance))
                     return ArcadeReply.Fail("That wager could exceed the bank's supported payout or balance size.", seat);
             }
-            else if (!WalletInfo.Allows(wallet, request.Stake) || request.Stake > int.MaxValue)
+            else if (!FortuneWheel.AllowsWager(wallet == Wallet.Roubles, request.Stake))
                 return ArcadeReply.Fail("Wager is outside the table limits.", seat);
             if (request.Game == "wheel" && (long)balance + request.Stake * (FortuneWheel.TwiceMultipliers.Max() / 2 - 1) > int.MaxValue)
                 return ArcadeReply.Fail("That wager could exceed the bank's supported balance size.", seat);
